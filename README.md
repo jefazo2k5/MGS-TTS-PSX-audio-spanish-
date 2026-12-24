@@ -6,7 +6,7 @@
 
 **Rebuild PAL genera en tu PC una versión de *Metal Gear Solid: The Twin Snakes* con voces en castellano de *Metal Gear Solid* de PlayStation.** El instalador lee tus cuatro discos y crea una instalación independiente para Windows. Ya no parchea las ISO ni genera una imagen nueva para GameCube.
 
-> **Mi recomendación como autor** es aplicar primero mi parche **V2** a una copia del **DVD 1 de GameCube PAL** y después seleccionar esa copia como DVD 1 al compilar Rebuild PAL. Es un paso previo opcional. También puedes usar ambos DVD originales sin modificar. Conserva siempre las imágenes limpias.
+> **Mi recomendación como autor** es aplicar primero mi parche independiente **V2** a una copia del **DVD 1 de GameCube PAL** y después seleccionar esa copia como DVD 1 al compilar Rebuild PAL. Es un paso previo opcional. También puedes usar ambos DVD originales sin modificar. Conserva siempre las imágenes limpias.
 
 ## ¿Qué hace Rebuild PAL?
 
@@ -62,7 +62,7 @@ El importador convierte a 32 kHz estéreo y añade silencio al final si falta ti
 
 ## Estado y créditos
 
-RC3 experimental. Falta validar esta revisión completa en Windows y comprobar el cambio de DVD. [Pruebas realizadas](https://github.com/jefazo2k5/MGS-TTS-PSX-audio-spanish-/blob/rebuild-pal/PRUEBAS.md).
+**Primera versión pública de Rebuild PAL.** Queda pendiente validar la instalación completa en Windows y el cambio de DVD. [Pruebas realizadas](https://github.com/jefazo2k5/MGS-TTS-PSX-audio-spanish-/blob/rebuild-pal/PRUEBAS.md).
 
 - **rengardev** · autor de [Twin Snakes Recomp](https://github.com/gminustwo/mgs-snakes/tree/v1.1.3). [Licencia MIT del motor](https://github.com/jefazo2k5/MGS-TTS-PSX-audio-spanish-/blob/rebuild-pal/THIRD_PARTY.md).
 - **jefazo2k5** · adaptación PAL, integración del doblaje castellano y flujo de cinemáticas personalizadas.

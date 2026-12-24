@@ -14,7 +14,7 @@ for name,expected in items.items():
 checked['PUBLIC_FILES.json']=(root/'PUBLIC_FILES.json').read_bytes()
 print(len(checked),'archivos de distribución verificados')
 if '--check' not in sys.argv:
- out=root.parent/'Rebuild_PAL_4_Discos_RC3.zip'
+ out=root.parent/'Rebuild_PAL_4_Discos.zip'
  with zipfile.ZipFile(out,'x',zipfile.ZIP_DEFLATED,compresslevel=9) as z:
-  for name,data in checked.items():z.writestr('Rebuild-PAL-RC3/'+name,data)
+  for name,data in checked.items():z.writestr('Rebuild-PAL/'+name,data)
  print(out)

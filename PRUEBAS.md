@@ -1,14 +1,14 @@
-# Validación de RC3
+# Pruebas de la primera versión pública de Rebuild PAL
 
-Linux, cinco procesos de audio. Los 78 lotes de FFmpeg produjeron 925 combinaciones únicas de frecuencia, canales y duración en 17,96 s. Las 987 entradas pasaron el control de duración y capacidad. En una comparación de las primeras 48 entradas, RC2 tardó 13,75 s y RC3 tardó 2,60 s. Coincidieron las páginas Ogg salvo los campos de número de serie y suma de comprobación, excluidos de la comparación. Ocho pistas sintéticas procesadas con uno y cinco trabajadores produjeron los mismos hashes DSP y recuentos por disco. No se ha medido la instalación completa ni se ha probado RC3 en Windows.
+## Procesamiento de audio
 
-## Antecedentes de RC2
+En Linux, con cinco procesos de audio, FFmpeg preparó 925 combinaciones de frecuencia, canales y duración en 78 lotes. Las 987 entradas superaron los controles de duración y capacidad. Al procesar ocho pistas sintéticas con uno y cinco trabajadores coincidieron los hashes DSP y los recuentos por disco.
 
-Se han comprobado 206 DSP de referencia y simulado dos DVD con el STREAM 3240 alterado solo en el primero (25.676 muestras y 29.346 nibbles). Se obtuvo una conservación y 411 instalaciones previstas en modo conservar. En modo sustitución se obtuvo un REPLACE y 411 INSTALL. También se ensayó la conservación de todas las pistas sin generar archivos de sustitución. Los cinco tests locales pasaron en Linux. Quedan pendientes el instalador Windows, la recuperación real desde RC1 y la prueba con las imágenes parcheadas.
+## Pistas modificadas
 
-## Antecedentes de RC1
+Se simuló la lectura de dos DVD con 206 pistas cada uno. Solo se modificó la pista 3240 del primer DVD. El modo predeterminado conservó esa pista y programó 411 sustituciones. El modo opcional programó las 412. También se comprobó que al conservar todas las pistas no se generan archivos de sustitución.
 
-Comprobaciones realizadas con los archivos del proyecto, fuera del repositorio y sin modificar las instalaciones anteriores.
+## Comprobaciones por componente
 
 | Prueba | Resultado |
 | --- | --- |

@@ -4,9 +4,19 @@
 
 [Descargar el instalador ZIP](https://github.com/jefazo2k5/MGS-TTS-PSX-audio-spanish-/archive/refs/heads/rebuild-pal.zip) · [Plantilla de cinemáticas](DEMOS/plantilla.csv) · [Guía técnica](GUIA.md)
 
-Este proyecto de **jefazo2k5** es un fork de [Twin Snakes Recomp](https://github.com/gminustwo/mgs-snakes), creado por **rengardev**. Gracias a su trabajo de recompilación estática podemos ejecutar el juego de GameCube en PC. La adaptación se aplica localmente sobre la versión 1.1.3 y configura la edición europea PAL a 50 Hz.
+**Rebuild PAL genera en tu PC una versión de *Metal Gear Solid: The Twin Snakes* con voces en castellano de *Metal Gear Solid* de PlayStation.** El instalador lee tus cuatro discos y crea una instalación independiente para Windows. Ya no parchea las ISO ni genera una imagen nueva para GameCube.
 
-El instalador recupera las voces y conversaciones del CÓDEC de tus discos españoles de PlayStation. También aprovecha las voces de PSX para sustituir hasta 206 pistas de diálogo (STREAM) por DVD, incluidas intervenciones de los guardias. Conserva los demás sonidos de GameCube. Algunas equivalencias son aproximadas y pueden quedar voces en inglés.
+> **Mi recomendación como autor** es aplicar primero mi parche **V2** a una copia del **DVD 1 de GameCube PAL** y después seleccionar esa copia como DVD 1 al compilar Rebuild PAL. Es un paso previo opcional. También puedes usar ambos DVD originales sin modificar. Conserva siempre las imágenes limpias.
+
+## ¿Qué hace Rebuild PAL?
+
+- **Recompilación para PC.** Descarga el motor, prepara las herramientas y compila la edición europea a 50 Hz. Mantiene los gráficos, la jugabilidad y las cinemáticas de GameCube.
+- **CÓDEC.** Extrae el doblaje de tus dos CD de PSX en castellano e integra las conversaciones con subtítulos en español. La versión actual prepara 987 entradas a partir de 952 archivos de voz únicos.
+- **Voces durante la partida.** Usa grabaciones de PSX para sustituir hasta 206 pistas de diálogo (STREAM) por DVD, incluidas las de los guardias. Conserva los demás efectos de GameCube. Algunas equivalencias son aproximadas y pueden quedar voces en inglés.
+- **Audio ya modificado.** Si una pista difiere de la referencia, el instalador la conserva por defecto. Detecta diferencias de archivo, no el idioma.
+- **Cinemáticas.** Puedes añadir tus propias mezclas WAV u OGG y cambiarlas sin recompilar. Las escenas sin mezcla personalizada reproducen el audio del DVD que hayas elegido.
+
+Este fork de [Twin Snakes Recomp](https://github.com/gminustwo/mgs-snakes) aplica la adaptación PAL de **jefazo2k5** sobre la versión 1.1.3. Gracias a **rengardev**, autor de la recompilación original, por hacer posible este proyecto.
 
 ## Necesitas tus cuatro discos originales
 
@@ -43,6 +53,12 @@ Puedes asignar una mezcla completa a cada DEMO compatible. Esta versión cubre l
 5. Con el juego cerrado, guárdala en **Rebuild-PAL/DEMOS** y ejecuta **ACTUALIZAR_DEMOS.cmd** desde la instalación. Para recuperar el sonido anterior, retira la mezcla y ejecuta el mismo comando.
 
 El importador convierte a 32 kHz estéreo y añade silencio al final si falta tiempo. Si sobra, ajusta la duración en el editor. Usa materiales que tengas derecho a utilizar y mantén tus mezclas fuera del repositorio.
+
+## Capturas del proyecto
+
+<img width="1913" height="1078" alt="image" src="https://github.com/user-attachments/assets/b1a4313a-7f99-462c-a6fa-59732dfc2b43" />
+
+<img width="1107" height="779" alt="image" src="https://github.com/user-attachments/assets/6ec871ac-fe37-4115-aa45-41207e770b1e" />
 
 ## Estado y créditos
 

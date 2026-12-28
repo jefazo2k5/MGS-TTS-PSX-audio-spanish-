@@ -1,0 +1,28 @@
+#pragma once
+#include "runtime.h"
+
+namespace rt::alertapsx {
+// GGSPA4 rev. 0. See the startup checks in alerta_psx.verificar_rel.
+inline constexpr u32 entrada = 0x7f21600cu;
+inline constexpr u32 regreso = 0x7f216e9cu;
+inline constexpr u32 director = 0x805a1fc0u;
+inline constexpr u32 globales = 0x80566590u;
+inline constexpr u32 espera = @ESPERA@u;
+inline constexpr u32 precaucion = @PRECAUCION@u;
+static_assert(espera > 0 && espera < 1000 && precaucion >= 4);
+
+// Only shorten a fresh evasion in one of the adapted director profiles.
+// Leave the active state, forced alerts, the search by each guard, the HUD
+// and all event callbacks to the original PAL routine, including its decrement.
+inline void ajustar(const Ctx& c, u32 addr) {
+    if (addr != entrada || c.lr != regreso || c.r[3] != director ||
+        !regionChosen() || !gameInPlay()) return;
+    const u32 slot = peekGuest32(0x7f47d798u);
+    if ((slot != globales && slot != 0x805680f8u) ||
+        peekGuest32(0x805a0c20u) != precaucion ||
+        (peekGuest32(slot + 320u) & 0xffffu) != 2u ||
+        peekGuest32(director + 32u) >= 853u ||
+        peekGuest32(director + 60u) != 1000u) return;
+    wr32(director + 60u, espera);
+}
+}

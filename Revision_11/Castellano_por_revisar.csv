@@ -1,0 +1,45 @@
+﻿Origen PSX;Sector VOX o muestra;Clasificación;Contenido;Motivo para conservar GameCube
+1;41954;Controles o hardware de PSX;Controles del ascensor de PSX;La implementación PAL usa otros controles o el guardado en PC
+1;61526;Controles o hardware de PSX;Guardar sin tarjeta;La implementación PAL usa otros controles o el guardado en PC
+1;61581;Controles o hardware de PSX;Tarjeta sin bloques libres;La implementación PAL usa otros controles o el guardado en PC
+1;61619;Controles o hardware de PSX;Tarjeta sin formato;La implementación PAL usa otros controles o el guardado en PC
+1;61651;Controles o hardware de PSX;Fallo de escritura de la tarjeta;La implementación PAL usa otros controles o el guardado en PC
+1;25718;Escena por revisar;Orden de mantener vivo a Snake;No se ha aislado una pista STREAM equivalente. Puede estar en una escena o mezcla
+1;35182;Escena por revisar;Conversación sobre la pérdida de una compañera;No se ha aislado una pista STREAM equivalente. Puede estar en una escena o mezcla
+2;21763;Escena por revisar;Conversación con Liquid antes del enfrentamiento;No se ha aislado una pista STREAM equivalente. Puede estar en una escena o mezcla
+1;18536;Mezcla con efectos;¡Quieto! · mezcla con disparos;Superponer la toma completa duplicaría los efectos
+1;22734;Referencia PAL sin pista aislada;Mantis · Castlevania;Subtítulo PAL 153. No se ha identificado una voz STREAM independiente para sustituirla
+1;26349;Referencia PAL sin pista aislada;Instrucciones para resistir la tortura;Subtítulo PAL 188. No se ha identificado una voz STREAM independiente para sustituirla
+1;26435;Referencia PAL sin pista aislada;Ocelot avisa sobre el disparo automático;Subtítulo PAL 190. No se ha identificado una voz STREAM independiente para sustituirla
+1;26463;Referencia PAL sin pista aislada;Ocelot advierte del último guardado;Subtítulo PAL 191. No se ha identificado una voz STREAM independiente para sustituirla
+1;26999;Referencia PAL sin pista aislada;Ocelot da por terminada una sesión;Subtítulo PAL 219. No se ha identificado una voz STREAM independiente para sustituirla
+1;27035;Referencia PAL sin pista aislada;Ocelot habla del hermano de Snake;Subtítulo PAL 220. No se ha identificado una voz STREAM independiente para sustituirla
+1;27143;Referencia PAL sin pista aislada;Ocelot comenta la situación política;Subtítulo PAL 222. No se ha identificado una voz STREAM independiente para sustituirla
+1;27409;Referencia PAL sin pista aislada;Ocelot habla de la vida del soldado;Subtítulo PAL 228. No se ha identificado una voz STREAM independiente para sustituirla
+1;27817;Referencia PAL sin pista aislada;Ocelot vuelve a dar una explicación;Subtítulo PAL 236. No se ha identificado una voz STREAM independiente para sustituirla
+1;27836;Referencia PAL sin pista aislada;Ocelot recuerda las guerras en las que luchó;Subtítulo PAL 237. No se ha identificado una voz STREAM independiente para sustituirla
+1;12501;Sin equivalencia segura;¿Qué estás haciendo? · intervención de la celda;Las frases similares de otros personajes no sirven para el guardia
+1;22065;Sin equivalencia segura;Mantis · Suikoden;Los juegos, fabricantes o condiciones de la tarjeta cambian en GameCube
+1;22089;Sin equivalencia segura;Mantis · Azure Dreams;Los juegos, fabricantes o condiciones de la tarjeta cambian en GameCube
+1;22121;Sin equivalencia segura;Mantis · juegos de lucha;Los juegos, fabricantes o condiciones de la tarjeta cambian en GameCube
+1;22176;Sin equivalencia segura;Mantis · juegos de rol;Los juegos, fabricantes o condiciones de la tarjeta cambian en GameCube
+1;22226;Sin equivalencia segura;Mantis · juegos de deporte;Los juegos, fabricantes o condiciones de la tarjeta cambian en GameCube
+1;22254;Sin equivalencia segura;Mantis · videojuegos;Los juegos, fabricantes o condiciones de la tarjeta cambian en GameCube
+1;22280;Sin equivalencia segura;Mantis · juegos de Konami;Los juegos, fabricantes o condiciones de la tarjeta cambian en GameCube
+1;22305;Sin equivalencia segura;Mantis · Vandal Hearts;Los juegos, fabricantes o condiciones de la tarjeta cambian en GameCube
+1;79527;Sin equivalencia segura;Meryl · Todavía no hemos salido del bosque;La variante de GC avisa de otro control en la carretera. No dice lo mismo
+STAGE;AD70 95;Sin equivalencia segura;Adenina;Ninja, sin pareja identificada
+STAGE;AD70 96;Sin equivalencia segura;Timina;Ninja, sin pareja identificada
+STAGE;AD70 97;Sin equivalencia segura;Guanina;Ninja, sin pareja identificada
+STAGE;AD70 9A;Sin equivalencia segura;Citosina;Ninja, sin pareja identificada
+STAGE;AD63 CA;Sin equivalencia segura;Cuidado;Meryl, minas. 5105-5108 son gritos, 5109 es otra voz y dice otra cosa
+STAGE;AD63 CB;Sin equivalencia segura;Vigila tus pasos, Snake;Meryl, minas. 5105-5108 son gritos, 5109 es otra voz y dice otra cosa
+STAGE;AD63 CC;Sin equivalencia segura;Cuidado, Snake;Meryl, minas. 5105-5108 son gritos, 5109 es otra voz y dice otra cosa
+1;10804;Sin pareja de radio verificada;Entrada principal y acceso por el conducto;No se encontró una llamada con el mismo texto y condición para usar esta toma
+1;40146;Sin pareja de radio verificada;Daño por contacto con un enemigo;No se encontró una llamada con el mismo texto y condición para usar esta toma
+1;45289;Sin pareja de radio verificada;Prohibición de usar armas en esa planta;No se encontró una llamada con el mismo texto y condición para usar esta toma
+1;51823;Sin pareja de radio verificada;Alcance del misil por control remoto;No se encontró una llamada con el mismo texto y condición para usar esta toma
+1;54930;Sin pareja de radio verificada;Mei Ling · Hazlo por mí;No se encontró una llamada con el mismo texto y condición para usar esta toma
+1;59000;Sin pareja de radio verificada;Mei Ling · fuerza de un gigante;No se encontró una llamada con el mismo texto y condición para usar esta toma
+1;59439;Sin pareja de radio verificada;Mei Ling · vida y muerte;No se encontró una llamada con el mismo texto y condición para usar esta toma
+1;61444;Sin pareja de radio verificada;Mei Ling · lamentarse por las pérdidas;No se encontró una llamada con el mismo texto y condición para usar esta toma

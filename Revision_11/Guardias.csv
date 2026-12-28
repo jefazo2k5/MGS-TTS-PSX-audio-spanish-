@@ -1,0 +1,10 @@
+﻿STREAM;Banco PSX;Voz;Decisión o motivo para conservar GameCube
+3597;AD5E C7;¿Qué ha sido eso?;Aplicada
+3437, 3420, 3552;AD5E C2;¡Ahí está!;Aplicada
+3401;AD5E C0;¿Quién va?;En inglés pregunta si hay alguien.
+3539;AD5E CB;Es una caja.;En inglés lo pregunta.
+3303;;;Aviso muy corto y ambiguo. No identifica expresamente al intruso.
+3197, 3332, 3464, 3594;;;Interjecciones de desconcierto sin el mismo contenido que la pregunta del 3597.
+3257, 3258, 3392, 3393, 3654, 3655;;;Pasos y huellas tienen significados distintos.
+3156;;;Da dos órdenes a las unidades. La toma de vuelta a los puestos omitiría parte de la orden.
+3545, 3547;;;Concluye que se lo imaginó. La toma castellana sobre haber oído algo no transmite esa conclusión.

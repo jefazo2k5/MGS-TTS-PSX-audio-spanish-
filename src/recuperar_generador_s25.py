@@ -24,7 +24,7 @@ RECOVERABLE = {DLL_MISSING, INVALID_IMAGE}
 LABELS = {DLL_MISSING:'STATUS_DLL_NOT_FOUND', 0xC0000005:'STATUS_ACCESS_VIOLATION',
           0xC00000FD:'STATUS_STACK_OVERFLOW', 0xC000007B:'STATUS_INVALID_IMAGE_FORMAT',
           0xC0000139:'STATUS_ENTRYPOINT_NOT_FOUND', 0xC000001D:'STATUS_ILLEGAL_INSTRUCTION'}
-HOOKS = ['7F01055C','7F0102D0','7F010838','7F010628','7F00FDE4','7F010688','7F0110D4','7F011218','7F010CBC']
+from motor_pal import comprobar as comprobar_motor
 
 
 def require(ok, message):
@@ -49,16 +49,20 @@ def verify_sources(repo, build, disc):
     require(git(repo, 'rev-parse', 'HEAD').decode().strip() == COMMIT,
             'El checkout existente no es el commit v1.1.3 del log S25.')
     require((repo/'VERSION').read_text(encoding='utf-8-sig').strip() == '1.1.3', 'VERSION inesperada.')
+    originales={}
     for name, want in port.UPSTREAM.items():
-        base = git(repo, 'show', 'HEAD:'+name)
-        require(port.git_blob(base) == want, 'Git upstream distinto: '+name)
-        expected = port.PATCHERS[name](base) if name in port.PATCHERS else base
-        require(normalize((repo/name).read_bytes()) == normalize(expected), 'Fuente S25 distinta: '+name)
+        base=git(repo,'show','HEAD:'+name)
+        require(port.git_blob(base)==want,'Git upstream distinto: '+name)
+        originales[name]=base
+    # Verificar exactamente la misma salida que preparó esta instalación.
+    # El mezclador puede incluir las pausas, el epílogo y la variante VR.
+    preparados=port.generar_fuentes(originales,Path(__file__).parent)
+    for name,base in originales.items():
+        expected=preparados.get(name,base)
+        require(normalize((repo/name).read_bytes())==normalize(expected),'Fuente PAL distinta: '+name)
     for name in port.HEADERS:
-        source = (Path(__file__).parent/'source'/name).read_bytes()
-        require((repo/'src/runtime'/name).read_bytes() == source, 'Cabecera S25 distinta: '+name)
-        if name in port.ASSET_SHA:
-            require(hashlib.sha256(source).hexdigest() == port.ASSET_SHA[name], 'Hash de audio distinto: '+name)
+        ruta='src/runtime/'+name
+        require((repo/ruta).read_bytes()==preparados[ruta],'Cabecera PAL distinta: '+name)
     cache = {}
     for line in (build/'CMakeCache.txt').read_text(encoding='utf-8-sig').splitlines():
         if line.startswith(('#','//')) or '=' not in line or ':' not in line.split('=',1)[0]:
@@ -72,7 +76,7 @@ def verify_sources(repo, build, disc):
     require(not cache.get('R2_HOST_RECOMP'), 'CMake usa otro generador externo.')
     require((build/'build.ninja').is_file(), 'Falta build.ninja.')
     require((build/'mgsrecomp.exe').is_file(), 'Falta mgsrecomp.exe, no es el fallo del log recibido.')
-    print('FUENTES S25 Y CMAKE: OK (4 modificaciones y 11 cabeceras; sin volver a aplicar el port).', flush=True)
+    print('Fuentes PAL de esta instalación y configuración de CMake verificadas.', flush=True)
 
 
 # Minimal PE32+ import reader; do not guess DLL names or copy DLLs from S24.
@@ -288,13 +292,8 @@ def recover(repo, build, disc, startup_only=False):
     print('PRUEBA DE GENERACION PAL CON EL DVD1 ORIGINAL.', flush=True)
     code,_ = run_generator(exe,[disc,repo/'config/GGSPA4',out,'--files','96','--region','GGSPA4','--hooks',repo/'config/GGSEA4/hooks.txt'],build)
     require(code==0,'Fallo real al generar GGSPA4: '+describe(code)+'. No se reanuda Ninja.')
-    for name in ['table.cpp','funcs.h','functions.txt']+[f'code_{i:03}.cpp' for i in range(96)]:
-        p = out/name
-        require(p.is_file() and p.stat().st_size>0,'Salida incompleta del generador: '+str(p))
-    text = (out/'functions.txt').read_text(encoding='utf-8',errors='replace').upper()
-    for a in HOOKS:
-        require(a in text,'Hook PAL ausente en la tabla generada: '+a)
-    print('GENERACION GGSPA4: OK, 96 ficheros C++ y los 9 enganches PAL. Ya se puede reanudar la compilacion.',flush=True)
+    resultado = comprobar_motor(out)
+    print(f"GGSPA4 verificado. 96 fuentes, {len(resultado['entradas'])} entradas y {len(resultado['retornos'])} retornos.",flush=True)
 
 
 if __name__ == '__main__':

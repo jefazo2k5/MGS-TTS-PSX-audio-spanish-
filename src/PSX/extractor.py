@@ -119,11 +119,20 @@ def reconstruct_psx(ds,out,decoder,previous=None):
  done=0;cache={};wanted={f'CD{e["cd"]}/{e["wav"]}':e['sha256'] for e in M['runtime']};check(len(wanted)==952 and set(wanted)==set(R['wav']),'Receta incompleta')
  for k,e in sorted(R['wav'].items()):
   if previous is not None:
-   candidate=previous/'Juego/user/psx_audio'/k
-   if candidate.is_file() and candidate.stat().st_size==e['bytes']+(len(e['header_hex'])+len(e['tail_hex']))//2:
-    data=candidate.read_bytes()
-    if H(data)==wanted[k]==e['sha256']:
-     emit(out/'WAV'/k,data);done+=1;reused+=1;continue
+   # Antes del cambio de nombre los ficheros ya comprobados están en WAV.
+   # Una interrupción puede dejar la última escritura a medias.
+   valid=None
+   for candidate in (previous/'Juego/user/psx_audio'/k,previous/'WAV'/k):
+    try:
+     if candidate.is_file() and candidate.stat().st_size==e['bytes']+(len(e['header_hex'])+len(e['tail_hex']))//2:
+      data=candidate.read_bytes()
+      if H(data)==wanted[k]==e['sha256']:
+       valid=data
+       break
+    except OSError:
+     continue
+   if valid is not None:
+    emit(out/'WAV'/k,valid);done+=1;reused+=1;continue
   cd=int(k[2]);d=ds[cd];
   def get(off):
    ck=(cd,off)

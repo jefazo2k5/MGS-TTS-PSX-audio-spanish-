@@ -11,13 +11,14 @@
 
 namespace rt::gcstate_live22 {
 // These are GC identifiers. No identifier here is a GC->PSX equivalence.
-inline constexpr std::array<uint32_t, 13> keys{
+inline constexpr std::array<uint32_t, 15> keys{
     0x110005c0u, 0x118015deu, 0x118015b4u, // cuervos predicates
     0x14050095u, 0x1100001au,             // Meryl branch/effect
     0x14000054u,                         // DARPA native post-voice flag
     0x12000021u,                         // Mantis native local counter
     0x1406001du, 0x1407001du, 0x1400002au, // Mantis actual STAGE flags
-    0x110005b8u, 0x11000024u, 0x11000028u  // Mantis actual STAGE counters
+    0x110005b8u, 0x11000024u, 0x11000028u, // Mantis actual STAGE counters
+    0x1406005du, 0x1406008eu // Otacon, tower alert and repeat flag
 };
 inline std::atomic<unsigned long long> epoch{1};
 inline constexpr u32 selection_target = 0x7f2486e4u, selection_lr = 0x7f24ac74u;

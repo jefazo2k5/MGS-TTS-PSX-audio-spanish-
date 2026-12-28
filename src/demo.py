@@ -10,7 +10,7 @@ H=struct.Struct('>4I')
 def sha(b):return hashlib.sha256(b).hexdigest()
 def readj(p):return json.loads(p.read_text(encoding='utf-8-sig'))
 def fst(mm,idx=0):
- if len(mm)<0x440 or mm[:8]!=b'GGSPA4'+bytes([idx,0]) or struct.unpack_from('>I',mm,0x1c)[0]!=0xc2339f3d:raise ValueError('Se requiere ISO/GCM PAL GGSPA4 DVD1 rev0 SIN comprimir.')
+ if len(mm)<0x440 or mm[:8]!=b'GGSPA4'+bytes([idx,0]) or struct.unpack_from('>I',mm,0x1c)[0]!=0xc2339f3d:raise ValueError(f'Se requiere ISO/GCM PAL GGSPA4 DVD{idx+1} rev0 SIN comprimir.')
  base,size=struct.unpack_from('>2I',mm,0x424)
  if size<12 or base+size>len(mm):raise ValueError('FST fuera de limites')
  t,_,count=struct.unpack_from('>3I',mm,base)
@@ -43,7 +43,7 @@ def first_packet(mm,start,end):
   p+=s
  return None
 
-def verify_demo(mm,base,r):
+def verify_demo(mm,base,r,edited=None):
  start=base+r['container_offset'];end=start+r['entry_size'];pos=base+r['first_payload'];p=pos-16
  if not 0<=start<=p or p+16>end or end>len(mm):raise ValueError('Offset DEMO fuera de entrada '+r['id'])
  k,s,_,n=H.unpack_from(mm,p)
@@ -58,17 +58,27 @@ def verify_demo(mm,base,r):
   p+=s
  actual=sha(data[:need])
  if len(data)<need or actual!=r['sha256']:
-  raise ValueError(f"DEMO {r['id']} no coincide con el original.\n  Bytes esperados: {need}; extraidos: {len(data)}\n  SHA256 esperado: {r['sha256']}\n  SHA256 extraido: {actual}\n  No se ha compilado ni modificado el juego. Selecciona la ISO inglesa original.")
+  # Un DVD1 con una mezcla ya inyectada puede tener el mismo directorio
+  # PAL y otro OGG. La rama original sigue exigiendo su huella exacta.
+  if edited is None:raise ValueError('Audio distinto en la DEMO '+r['id'])
+  from demo_dvd2 import contenido
+  if int(r['id'],16)*2048!=r['container_offset']:
+   raise ValueError('Sector de DEMO inesperado '+r['id'])
+  firma,toma,motivo=contenido(mm,start,end)
+  if not toma or firma!=sig or (toma.hz,toma.canales)!=(r['rate'],r['channels']):
+   raise ValueError('DEMO '+r['id']+' alterada o incompleta. '+(motivo or 'No coincide el primer paquete de audio.'))
+  edited[r['id']]=dict(sha256=sha(toma.ogg),frames=round(toma.segundos*32000),
+                       frames_original=round(r['duration']*32000))
  return sig
 
 def make_signatures(iso,vox_mod=None):
- sigs=[];excluded=[];groups=defaultdict(list)
+ sigs=[];excluded=[];groups=defaultdict(list);edited={}
  with iso.open('rb') as f,mmap.mmap(f.fileno(),0,access=mmap.ACCESS_READ) as mm:
   files=fst(mm);base,n=files['demo.dat'];vb,vn=files['shared/vox.dat']
   if n!=CAT['demo_size']:raise ValueError('Tamaño DEMO.DAT diferente al original')
   for i,r in enumerate(CAT['rows']):
    if r['container_offset']<0 or r['entry_size']<=0 or r['container_offset']+r['entry_size']>n:raise ValueError('Entrada fuera de DEMO.DAT: '+r['id'])
-   sig=verify_demo(mm,base,r);sigs.append((r['id'],sig));groups[sig].append(r['id'])
+   sig=verify_demo(mm,base,r,edited);sigs.append((r['id'],sig));groups[sig].append(r['id'])
   # Exclude exact first-packet collisions with original VOX.
   for off,size in CAT['vox_entries']:
    if 0<=off and 0<size and off+size<=vn:
@@ -86,7 +96,8 @@ def make_signatures(iso,vox_mod=None):
  sigs=[(id,b) for id,b in sigs if id not in excluded]
  out=bytearray(b'MGSDEM01'+struct.pack('<I',len(sigs)))
  for id,b in sigs:out+=struct.pack('<II',int(id,16),len(b))+b
- return bytes(out),{'signatures':len(sigs),'ambiguous_demo':collisions,'vox_collision_excluded':sorted(excluded)}
+ if edited:print('DVD1 · DEMO con audio distinto y flujo Vorbis completo',len(edited))
+ return bytes(out),{'signatures':len(sigs),'modified_demo':edited,'ambiguous_demo':collisions,'vox_collision_excluded':sorted(excluded)}
 
 
 RATE=32000

@@ -1,0 +1,6 @@
+Coloca en esta carpeta tus mezclas WAV u OGG del segundo DVD. Usa el nombre
+demo_ seguido del identificador hexadecimal de seis cifras de la escena.
+Por ejemplo, demo_00A881.ogg. El número identifica la escena de GameCube.
+El instalador crea una plantilla basada en tu DVD 2. Para cambiar pistas
+después de instalar, edita la copia de DEMOS junto a JUGAR.cmd y ejecuta
+ACTUALIZAR_DEMOS.cmd con el juego cerrado.

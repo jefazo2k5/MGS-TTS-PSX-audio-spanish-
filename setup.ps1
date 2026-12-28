@@ -22,7 +22,7 @@ function Assert-Exit([string]$step) {
     if ($LASTEXITCODE -ne 0) {throw "$step fallo con codigo $LASTEXITCODE"}
 }
 function Refresh-Path {
-    $env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User') + ";$env:LOCALAPPDATA\Microsoft\WinGet\Links"
+    $env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User') + ";$env:LOCALAPPDATA\Microsoft\WinGet\Links;$env:ProgramFiles\WinGet\Links"
 }
 function Find-Python {
     foreach ($candidate in @("$env:LOCALAPPDATA\Programs\Python\Python312\python.exe","$env:ProgramFiles\Python312\python.exe") + @(Get-Command python.exe -All -ErrorAction SilentlyContinue | ForEach-Object {$_.Source})) {
@@ -63,21 +63,35 @@ $env:RB_PREVIOUS=$null
 if ($Resume) {
     $old=Select-Folder 'Selecciona la carpeta rb-XXXXXXXX del intento anterior'
     $prev=Join-Path $old 'local'
-    if (!(Test-Path -LiteralPath "$prev\Juego\user\psx_audio" -PathType Container) -or (Test-Path -LiteralPath "$prev\INSTALACION_OK.json")) {throw 'No se encuentra una cache WAV de instalacion interrumpida. Usa INSTALAR.cmd.'}
+    $hasAudio=(Test-Path -LiteralPath "$prev\Juego\user\psx_audio" -PathType Container) -or (Test-Path -LiteralPath "$prev\WAV" -PathType Container)
+    if (!$hasAudio -or (Test-Path -LiteralPath "$prev\INSTALACION_OK.json")) {throw 'No se encuentra una cache WAV de instalacion interrumpida. Usa INSTALAR.cmd.'}
     $env:RB_PREVIOUS=$prev
 }
-$cd1 = Select-Disc '1/4 - PSX castellano CD 1' $psFilter
-$cd2 = Select-Disc '2/4 - PSX castellano CD 2' $psFilter
+$cd1 = Select-Disc '1/4 - PSX castellano CD 1 - BIN/CUE 2352 para video' $psFilter
+$cd2 = Select-Disc '2/4 - PSX castellano CD 2 - BIN/CUE 2352 para video' $psFilter
 $dvd1 = Select-Disc '3/4 - GameCube PAL DVD 1' $gcFilter
 $dvd2 = Select-Disc '4/4 - GameCube PAL DVD 2' $gcFilter
+if (!$env:MGS_PSX_TARJETA) {
+    $manual=[Windows.Forms.MessageBox]::Show("Exigir que lleves equipada la tarjeta de nivel al acercarte a las puertas adaptadas, como en PSX? Elige No para conservar el acceso automatico de GameCube.",'Jugabilidad PSX | Puertas','YesNo','Question',[Windows.Forms.MessageBoxDefaultButton]::Button1)
+    if ($manual -eq 'Yes') { $env:MGS_PSX_TARJETA='1' } else { $env:MGS_PSX_TARJETA='0' }
+}
+if ($env:MGS_PSX_TARJETA -notin @('0','1')) { throw 'MGS_PSX_TARJETA debe ser 0 o 1' }
+if (!$env:MGS_PSX_VR) {
+    $vr=[Windows.Forms.MessageBox]::Show("Usar una tarjeta de memoria PSX para comprobar si hay una partida de entrenamiento VR? Solo afecta a una variante de la llamada del helipuerto. La tarjeta se lee en este PC. Si no usabas VR elige No.",'Historia PSX | Memoria','YesNo','Question',[Windows.Forms.MessageBoxDefaultButton]::Button2)
+    if ($vr -eq 'Yes') {
+        $env:MGS_PSX_VR=Select-Disc 'Tarjeta PSX sin cabecera (128 KiB)' 'Memoria PSX|*.mcr;*.mcd'
+    } else { $env:MGS_PSX_VR='0' }
+}
+$mode=[Windows.Forms.MessageBox]::Show("Conservar las pistas STREAM que difieren de la referencia en cada DVD? SI (recomendado para ISO parcheada) conserva otras mezclas. Se corrigen tres tomas conocidas del Ninja mediante un mod. NO permite superponer voces PSX en pistas diferentes compatibles y habilita 28 voces adicionales para DVD PAL originales. Las ISO no se modifican.",'Rebuild PAL | STREAM','YesNoCancel','Question',[Windows.Forms.MessageBoxDefaultButton]::Button1)
+if ($mode -eq 'Cancel') {throw 'Seleccion cancelada.'}
 $env:RB_STREAM_MODE='keep'
-if ($env:RB_REPLACE_AUDIO -eq '1') {$env:RB_STREAM_MODE='replace'}
+if ($mode -eq 'No') {$env:RB_STREAM_MODE='replace'}
 if ($Resume) {
     $parent=Split-Path -Parent $old
 } else {
-    $parent = Select-Folder 'Carpeta donde se creara Rebuild-PAL. Usa una ruta corta fuera del repositorio.'
+    $parent = Select-Folder 'Carpeta donde se creara MGS-Jugabilidad-PSX-12. Usa una ruta corta fuera del repositorio.'
 }
-$dest = Join-Path $parent 'Rebuild-PAL'
+$dest = Join-Path $parent 'MGS-Jugabilidad-PSX-12'
 if ((Test-Path -LiteralPath $dest) -or $dest.StartsWith($PSScriptRoot+'\',[StringComparison]::OrdinalIgnoreCase)) {throw 'Elige otra carpeta. No se sobrescriben instalaciones ni se escribe en el repositorio.'}
 $consent = [Windows.Forms.MessageBox]::Show("Se descargara el motor v1.1.3 y se instalaran las herramientas que falten mediante WinGet: Python, Git, CMake, Ninja, LLVM, FFmpeg y Visual Studio Build Tools con C++. Si falta WinGet, se intentara instalar para este usuario con NuGet y Microsoft.WinGet.Client desde PSGallery. Pueden ocupar varios GB y pedir permisos de administrador. Al continuar aceptas los acuerdos de los paquetes y sus fuentes. Los discos y audios se procesan solo en este PC. Continuar?",'Rebuild PAL | Instalacion local','YesNo','Question')
 if ($consent -ne 'Yes') {exit 0}
@@ -109,17 +123,35 @@ try {
     $python=Find-Python
     if (!$python) {throw 'Python x64 3.10+ no encontrado tras instalar.'}
     $src=Join-Path $work 'src'
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'conversion') -Destination (Join-Path $work 'conversion') -Recurse
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'src') -Destination $src -Recurse
     End-Phase 'Preparacion'
-    Write-Host '[1/5] Verificando los cuatro discos en modo lectura'
+    Write-Host '[1/5] Edicion 12 - Verificando discos, voces STREAM y sincronizacion del codec'
     & $python -B -u (Join-Path $src 'preflight.py') $cd1 $cd2 $dvd1 $dvd2
     Assert-Exit 'Verificacion de discos'
+    # A previous installation may have updated the persistent PATH while
+    # Explorer or its parent console still has the old environment.
+    foreach ($links in @("$env:LOCALAPPDATA\Microsoft\WinGet\Links","$env:ProgramFiles\WinGet\Links")) {
+        if (Test-Path -LiteralPath $links -PathType Container) { $env:Path="$env:Path;$links" }
+    }
     foreach ($pair in @('git.exe Git.Git','cmake.exe Kitware.CMake','ninja.exe Ninja-build.Ninja','ffmpeg.exe Gyan.FFmpeg')) {
         $parts=$pair.Split(' ')
         if (!(Get-Command $parts[0] -ErrorAction SilentlyContinue)) {Install-Tool $parts[1]}
         if (!(Get-Command $parts[0] -ErrorAction SilentlyContinue)) {throw "No encontrado: $pair. Reabre el instalador."}
     }
+    $cmakeVersion=(& cmake.exe --version | Select-Object -First 1)
+    $cmakeMatch=[regex]::Match($cmakeVersion,'cmake version ([0-9]+[.][0-9]+)')
+    if (!$cmakeMatch.Success) {throw 'No se reconoce la version de CMake.'}
+    if ([version]($cmakeMatch.Groups[1].Value) -lt [version]'3.25') {throw 'Se necesita CMake 3.25 o posterior. Actualiza CMake antes de compilar.'}
     if (!(Find-VS)) {Install-Tool 'Microsoft.VisualStudio.2022.BuildTools' '--quiet --wait --norestart --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended'}
+    # Check ffmpeg itself, not just the presence of an executable.
+    & $python -B -u (Join-Path $src 'comprobar_ffmpeg.py')
+    Assert-Exit 'Audio FFmpeg'
+    foreach ($videoTool in @('ffprobe.exe','ffplay.exe')) {
+        if (!(Get-Command $videoTool -ErrorAction SilentlyContinue)) {
+            Write-Warning "Falta $videoTool. Puede que se conserve el video de GameCube."
+        }
+    }
     $vs=Find-VS
     if (!$vs) {throw 'No se encuentra el compilador C++ de Visual Studio. Si se ha solicitado un reinicio, reinicia Windows.'}
     $clang=Join-Path $vs 'VC\Tools\Llvm\x64\bin\clang-cl.exe'
@@ -137,9 +169,16 @@ try {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'DEMOS') -Destination $demos -Recurse
     if ($Resume -and (Test-Path -LiteralPath "$prev\DEMOS")) {
         Get-ChildItem -LiteralPath "$prev\DEMOS" -File -Recurse | Where-Object { $_.Extension -in '.ogg','.wav' } | ForEach-Object {
-            $to=Join-Path $demos $_.Name
-            if (Test-Path -LiteralPath $to) {throw "DEMO repetida: $to"}
-            Copy-Item -LiteralPath $_.FullName -Destination $to
+            $rel=$_.FullName.Substring(("$prev\DEMOS\").Length)
+            $to=Join-Path $demos $rel
+            [IO.Directory]::CreateDirectory((Split-Path -Parent $to)) | Out-Null
+            if (Test-Path -LiteralPath $to) {
+                if ((Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash -ne (Get-FileHash -LiteralPath $to -Algorithm SHA256).Hash) {
+                    throw "Hay dos mezclas distintas para $rel. Conserva una sola version en la carpeta DEMOS del paquete o de la instalacion interrumpida."
+                }
+            } else {
+                Copy-Item -LiteralPath $_.FullName -Destination $to
+            }
         }
     }
     End-Phase 'Verificacion y herramientas'
@@ -165,6 +204,9 @@ try {
         Write-Host '[3/5] Generando recursos privados y DEMO opcionales'
         & $python -B -u "$src\material.py" build $cd1 $cd2 $dvd1 $dvd2 $demos $local $work
         Assert-Exit 'Datos locales'
+        Write-Host 'Leyendo los guiones PSX y compilando las condiciones en los dos STAGE PAL'
+        & $python -B -u "$work\conversion\construir.py" $cd1 $cd2 $dvd1 $dvd2 $local
+        Assert-Exit 'Historia, voces, sincronizacion y video'
         & $python -B "$src\port_s25.py" --repo $repo
         Assert-Exit 'Integracion'
         $tool=Join-Path $repo 'tools\build.ps1'
@@ -177,7 +219,9 @@ try {
         $originalPath=$env:Path
         $env:Path="$zdir;$originalPath" 
         try {
-            & $tool -Disc $dvd1 -BuildDir $build -Configure -Target mgs_snakes -Config Release -ClangCl $clang -CMakeArgs @("-DR2_GEN_JOBS=$jobs",'-DR2_RELEASE=OFF')
+            $compileArgs=@("-DR2_GEN_JOBS=$jobs",'-DR2_RELEASE=OFF',"-DMGS_PYTHON:FILEPATH=$python","-DMGS_REGLAS:FILEPATH=$src\jugabilidad.py")
+            if ($env:MGS_PSX_CPU -eq 'compatible') { $compileArgs += '-DR2_ARCH=' }
+            & $tool -Disc $dvd1 -BuildDir $build -Configure -Target mgs_snakes -Config Release -ClangCl $clang -CMakeArgs $compileArgs
             Assert-Exit 'Compilacion'
         } catch {
             if (!(Test-Path -LiteralPath "$build\mgsrecomp.exe")) {throw}
@@ -194,13 +238,25 @@ try {
         Copy-Item -LiteralPath "$build\mgs_snakes.exe" -Destination $game
         Get-ChildItem -LiteralPath $build -File -Filter '*.dll' | Copy-Item -Destination $game
         Copy-Item -LiteralPath "$PSScriptRoot\JUGAR.cmd" -Destination $local
+        Copy-Item -LiteralPath "$PSScriptRoot\JUGAR_MIXTO.cmd" -Destination $local
+        Copy-Item -LiteralPath "$PSScriptRoot\OPCIONES_MANDO.cmd" -Destination $local
+        New-Item -ItemType Directory -Path "$local\Mando12" | Out-Null
+        Set-Content -LiteralPath "$local\Mando12\integrado.txt" -Value '12' -Encoding ASCII
+        Copy-Item -LiteralPath "$PSScriptRoot\MANDO_MIXTO.md" -Destination "$local\Mando12"
+        Copy-Item -LiteralPath "$PSScriptRoot\MANDO_PAL.cmd" -Destination $local
+        Copy-Item -LiteralPath "$PSScriptRoot\JUGAR_CON_REGISTRO.cmd" -Destination $local
         Copy-Item -LiteralPath "$PSScriptRoot\ACTUALIZAR_DEMOS.cmd" -Destination $local
+        Copy-Item -LiteralPath "$PSScriptRoot\COMPROBAR_CAMARA.cmd" -Destination $local
+        Copy-Item -LiteralPath "$PSScriptRoot\VOCES_10.csv" -Destination $local
+        Copy-Item -LiteralPath "$PSScriptRoot\VOCES_11.csv" -Destination $local
+        Copy-Item -LiteralPath "$PSScriptRoot\Revision_11" -Destination $local -Recurse
         Copy-Item -LiteralPath $src -Destination "$local\herramientas" -Recurse
         & $python -B "$src\finish.py" $local $build
         Assert-Exit 'Auditoria final'
         [IO.Directory]::Move($local,$dest)
     } finally {Pop-Location}
     End-Phase "Auditoria y entrega"
-    Write-Host "Instalacion terminada: $dest\JUGAR.cmd" -ForegroundColor Green
+    Write-Host "Instalacion terminada: $dest\JUGAR_MIXTO.cmd" -ForegroundColor Green
+    Get-Content -LiteralPath "$dest\RESULTADO.txt" -Encoding UTF8 | Write-Host
     Write-Host "Tras probarla puedes borrar la carpeta temporal privada $work"
 } finally {Stop-Transcript | Out-Null}

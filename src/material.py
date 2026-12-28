@@ -1,10 +1,23 @@
 """Private, local construction. Inputs are never opened for writing."""
 import csv,json,mmap,os,struct,subprocess,tempfile,shutil,wave,sys
 from pathlib import Path
-import demo,discs,dsp
+import demo,discs,dsp,demo_dvd2
 from concurrent.futures import ThreadPoolExecutor
 from time import perf_counter
 WORKERS=max(1,min(6,int(os.getenv('RB_AUDIO_WORKERS','3'))))
+
+def banco_psx(im):
+ # Un único lector para las rutas de STAGE del banco de voces y del guion.
+ sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'conversion'))
+ try:
+  from cd_psx import _ubicar,REFERENCIAS
+ finally:
+  sys.path.pop(0)
+ tam,h=REFERENCIAS[0]
+ _,lba,n=_ubicar(im.files,tam)
+ contenido=im.read(lba,n)
+ check(ps.H(contenido)==h,'El banco STAGE de voces del CD1 no coincide con la edición española.')
+ return contenido
 
 def silence_batch(chunk):
  rate,ch,_=chunk[0]
@@ -40,7 +53,6 @@ def silences(records):
  return out
 from metadata import metadata
 from PSX import extractor as ps
-from Narrativa_S22 import darpa_stage_patch as stage
 from discs import check
 P=Path(__file__).resolve().parent
 def read(n):return json.loads((P/n).read_text('utf8'))
@@ -110,17 +122,104 @@ def plan_disc(dvd,files,mode):
   b=files[key];h=ps.H(b)
   try:
    detail=dsp.inspect_native(b)
-   action='INSTALL' if h==refs[sid] else ('KEEP_MOD' if mode=='keep' else 'REPLACE')
+   if sid in perfiles_pal:
+    # La referencia extraída en este grupo ya lleva voz castellana. Nunca
+    # deducimos por el tamaño que el audio sea inglés.
+    perfil=perfiles_pal[sid]
+    if h==refs[sid]:
+     if perfil['solo_pal']:
+      action='KEEP_MOD'
+      detail='Toma castellana conocida, se conserva'
+     else:
+      action='INSTALL'
+      detail='Corrección de voz conocida del Ninja'
+    elif mode=='replace' and len(b)==perfil['bytes_pal'] and struct.unpack_from('>I',b,8)[0]==perfil['hz']:
+     action='REPLACE'
+     detail='Perfil PAL solicitado, tamaño y formato válidos, idioma sin verificar'
+    else:
+     action='KEEP_MOD'
+     detail='Otra versión de la voz, sin sustitución automática'
+   else:
+    action='INSTALL' if h==refs[sid] else ('KEEP_MOD' if mode=='keep' else 'REPLACE')
   except ValueError as exc:
    action='KEEP_INVALID';detail=str(exc)
   result.append(dict(dvd=dvd,stream=sid,action=action,sha256=h,reference=refs[sid],detail=detail))
+ # Una pista estéreo se activa completa en el DVD o se conserva completa.
+ por_id={r['stream']:r for r in result}
+ for sid in estereo:
+  par=[por_id[sid+lado] for lado in 'lr']
+  if not all(r['action'] in INSTALL for r in par):
+   for r in par:
+    if r['action'] in INSTALL:
+     r.update(action='KEEP_MOD',detail='Se conserva también el otro canal de '+sid)
  return result
 
 def decisions(plan):
  index={(r['dvd'],r['stream']):r['action'] for r in plan}
- check(len(index)==len(plan)==412 and set(index)=={(i,s) for i in (1,2) for s in wanted},'Plan STREAM incompleto')
+ check(len(index)==len(plan)==2*len(wanted) and set(index)=={(i,s) for i in (1,2) for s in wanted},'Plan STREAM incompleto')
  check(set(index.values())<=INSTALL|{'KEEP_MOD','KEEP_INVALID'},'Accion STREAM incorrecta')
+ for i in (1,2):
+  for sid in estereo:
+   check((index[i,sid+'l'] in INSTALL)==(index[i,sid+'r'] in INSTALL),'Canales separados '+sid)
  return index
+
+def fuente_stream(row,ds,bank,dec):
+ sid=row['stream']
+ if 'sector_psx' in row:
+  a,h,_=ps.ps_packets(ds[row['cd_psx']],2048*row['sector_psx'])
+  check(ps.H(a)==row['adpcm_sha256'],'VOX distinto '+sid)
+  raw,rate,ch=dec.pcm(a,h)
+ else:
+  # Cada muestra del banco empieza con su propio estado de predicción.
+  piezas=row.get('pieces',[row])
+  check(1<=len(piezas)<=4 and row['cd_psx']==1,'Secuencia STAGE no válida '+sid)
+  rate,ch=piezas[0]['source_rate'],1
+  trozos=[]
+  for p in piezas:
+   off=int(p['wave_offset_stage_cd1'],16)
+   n=p['source_frames']
+   check(off>=0 and n>0 and n%28==0 and rate==p['source_rate'],'Tramo STAGE incorrecto '+sid)
+   a=bank[off:off+n//28*16]
+   check(ps.H(a)==p['adpcm_sha256'],'Banco distinto '+sid)
+   trozos.append(dec.decode(a))
+  raw=b''.join(trozos)
+ if 'tramo_pcm' in row:
+  i,j=row['tramo_pcm']
+  check(ch==1 and 0<=i<j<=len(raw)//2,'Corte fuera de la voz '+sid)
+  raw=raw[2*i:2*j]
+  raw=fundido(raw,rate,5)
+ if 'montaje_ms' in row:
+  check(ch==1 and 'tramo_pcm' not in row,'Montaje incompatible '+sid)
+  salida=bytearray(2*(row['muestras_gc']*rate//row['hz']))
+  previo=0
+  for inicio,fin,destino in row['montaje_ms']:
+   i,j,k=(round(ms*rate/1000) for ms in (inicio,fin,destino))
+   check(0<=i<j<=len(raw)//2 and previo<=k and k+j-i<=len(salida)//2,'Montaje fuera de límites '+sid)
+   previo=k+j-i
+   salida[2*k:2*previo]=fundido(raw[2*i:2*j],rate,20 if sid.startswith('5360') else 10)
+  raw=bytes(salida)
+ return raw,rate,ch
+
+def fundido(raw,hz,ms):
+ out=bytearray(raw)
+ n=min(len(out)//4,hz*ms//1000)
+ for i in range(n):
+  for pos in (2*i,len(out)-2*i-2):
+   valor=struct.unpack_from('<h',out,pos)[0]
+   struct.pack_into('<h',out,pos,round(valor*i/n))
+ return bytes(out)
+
+def pcm_stream(row,ds,bank,dec):
+ raw,rate,ch=fuente_stream(row,ds,bank,dec)
+ volume=row.get('gain_db',0)
+ check(-6<=volume<=5,'Ganancia excesiva '+row['stream'])
+ filtros=['-af',f'volume={volume}dB'] if volume else []
+ pcm=ff(['-filter_threads','1','-f','s16le','-ar',str(rate),'-ac',str(ch),'-i','pipe:0',*filtros,'-ar',str(row['hz']),'-ac','1','-f','s16le','pipe:1'],raw)
+
+ if 'ambiente' in row:
+  from espacio_stream import pareja_voz
+  return pareja_voz(pcm,row['stream'][-1],row['muestras_gc'],row['ambiente'])
+ return pcm
 
 def speech(ds,bank,dec,encoder,user,files):
  rows=speech_rows()
@@ -133,16 +232,7 @@ def speech(ds,bank,dec,encoder,user,files):
    sid=row['stream'];path='shared/audio/stream/'+sid
    if not any(actions[i,sid] in INSTALL for i in (1,2)):
     return [sid,0,0,'']
-   if 'sector_psx' in row:
-    a,h,_=ps.ps_packets(ds[row['cd_psx']],2048*row['sector_psx'])
-    check(ps.H(a)==row['adpcm_sha256'],'VOX distinto '+sid)
-    raw,rate,ch=dec.pcm(a,h)
-   else:
-    off=int(row['wave_offset_stage_cd1'],16)
-    a=bank[off:off+row['source_frames']//28*16]
-    check(ps.H(a)==row['adpcm_sha256'],'Banco distinto '+sid)
-    raw,rate,ch=dec.decode(a),row['source_rate'],1
-   pcm=ff(['-filter_threads','1','-f','s16le','-ar',str(rate),'-ac',str(ch),'-i','pipe:0','-ar','32000','-ac','1','-f','s16le','pipe:1'],raw)
+   pcm=pcm_stream(row,ds,bank,dec)
    check(len(pcm)>0 and any(pcm),'PCM vacío '+sid)
    pcm+=bytes(max(0,row['muestras_gc']*2-len(pcm)))
    (Path(work)/'in.raw').write_bytes(pcm)
@@ -150,10 +240,10 @@ def speech(ds,bank,dec,encoder,user,files):
    body=(Path(work)/'out.raw').read_bytes()
    n=len(pcm)//2;k=dsp.nibs(n)
    hdr=bytearray(96)
-   struct.pack_into('>IIIHHIII16h',hdr,0,n,k,32000,0,0,2,k-1,2,0,0,1920,0,3680,-1664,3136,-1760,3904,-1920,2048,0,3072,-1024,1024,0)
+   struct.pack_into('>IIIHHIII16h',hdr,0,n,k,row['hz'],0,0,2,k-1,2,0,0,1920,0,3680,-1664,3136,-1760,3904,-1920,2048,0,3072,-1024,1024,0)
    hdr[63]=body[0]
    blob=bytes(hdr)+body
-   check(dsp.dsp_header(blob,len(blob))==(n,32000,0),'DSP inválido '+sid)
+   check(dsp.dsp_header(blob,len(blob))==(n,row['hz'],0),'DSP inválido '+sid)
    check(all(v>>4<8 and v&15<=12 for v in body[::8]),'Predictor inválido')
    count=0
    for dvd,fs in enumerate(files,1):
@@ -167,17 +257,12 @@ def speech(ds,bank,dec,encoder,user,files):
    if len(report)%40==0:print('STREAM',len(report),'/',len(rows),flush=True)
  return report
 
-def custom(folder,target,info):
- durations={r['id']:round(r['duration']*32000) for r in demo.CAT['rows']}
+def custom(folder,target,info,mapping=None,durations=None):
+ if durations is None:durations={r['id']:round(r['duration']*32000) for r in demo.CAT['rows']}
  banned=set(info['vox_collision_excluded'])
  for group in info['ambiguous_demo']:banned.update(group)
- mapping={}
- for p in folder.rglob('*'):
-  if not p.is_file() or p.suffix.lower() not in ('.ogg','.wav'):continue
-  name=p.stem.upper().removeprefix('DEMO_')
-  check(name in durations and name not in banned,'DEMO desconocida o ambigua '+p.name)
-  check(name not in mapping,'DEMO duplicada '+name)
-  mapping[name]=p
+ if mapping is None:mapping=demo_dvd2.archivar(folder)[1]
+ for name in mapping:check(name in durations and name not in banned,'DEMO desconocida o ambigua '+name)
  rows=[]
  target.mkdir(parents=True,exist_ok=False)
  for name,p in sorted(mapping.items()):
@@ -193,25 +278,14 @@ def custom(folder,target,info):
  return rows
 
 def update(folder,dest):
- base=dest/'Juego/user/demo_audio/DVD1'
- info=json.loads((base/'firmas.json').read_text('utf8'))
- with tempfile.TemporaryDirectory(dir=base) as tmp:
-  current=base/'WAV';new=Path(tmp)/'new';prev=Path(tmp)/'previous'
-  rows=custom(folder,new,info)
-  if current.exists():current.rename(prev)
-  try:new.rename(current)
-  except Exception:
-   if prev.exists():prev.rename(current)
-   raise
- ps.jwrite(dest/'DEMO_LOCAL.json',rows)
- print('DEMO personalizadas activas:',len(rows))
+ return demo_dvd2.actualizar(folder,dest,custom)
 
 def prepare(paths,folder,dest,tools):
  check(len(set(paths))==4,'Elige cuatro discos distintos')
  for i,p in enumerate(paths[2:]):discs.gc(p,i)
  ds=discs.read_psx(paths[:2])
  with ps.PSImage(discs.pista(paths[0])) as im:
-  bank=im.file('STAGE.DIR');radio=im.file('RADIO.DAT')
+  bank=banco_psx(im);radio=im.file('RADIO.DAT')
  user=dest/'Juego/user';shared=user/'mods/SpanishCodec_ES/shared'
  tables=[]
  for i,p in enumerate(paths[2:]):
@@ -227,11 +301,6 @@ def prepare(paths,folder,dest,tools):
     t0=perf_counter()
     ps.emit(shared/'vox.dat',vox(get('shared/vox.dat')))
     print('TIEMPO VOX %.2f s'%(perf_counter()-t0),flush=True)
-  st,record=stage.patch_stage_blob(stage.input_stage(p,i+1,True),i+1)
-  dst=user/f'mods/RebuildNarrativa/disc{i+1}/stage.dat'
-  ps.emit(dst,st);del st
-  check(discs.digest(dst)==record['stage_sha256_after'],'Verificación STAGE fallida')
-  ps.jwrite(dest/f'STAGE_{i+1}.json',record)
  dec=ps.Decoder(tools/'psdecode_x64.dll')
  previous=os.getenv('RB_PREVIOUS')
  t0=perf_counter()
@@ -241,17 +310,33 @@ def prepare(paths,folder,dest,tools):
  t0=perf_counter()
  tracks=speech(ds,bank,dec,tools/'encoder.exe',user,tables)
  print('TIEMPO STREAM %.2f s'%(perf_counter()-t0),flush=True)
- check(len(tracks)==206,'Faltan STREAM')
+ check(len(tracks)==len(wanted),'Faltan STREAM')
  ps.jwrite(dest/'STREAM.json',tracks)
  sig,info=demo.make_signatures(paths[2],shared/'vox.dat')
  base=user/'demo_audio/DVD1'
  ps.emit(base/'signatures.bin',sig);ps.jwrite(base/'firmas.json',info)
+ demo_dvd2.preparar(paths[3],shared/"vox.dat",user/"demo_audio/DVD2")
  update(folder,dest)
  (user/'settings.ini').write_text('launcher=1\ncheck_updates=0\ndiscord_presence=0\nmods_off=\nlanguage=spanish\ndisc_path='+str(paths[2])+'\ndisc2_path='+str(paths[3])+'\n',encoding='utf8')
  for name in ['saves','textures']:(user/name).mkdir(exist_ok=True)
  print('Datos locales preparados. Pendiente compilación.',flush=True)
 
-wanted={r['stream'] for r in read('speech.json')}|{'5121','5122'}
+stream_hz={r['stream']:r['hz'] for r in speech_rows()}
+wanted=set(stream_hz)
+perfiles_pal={r['stream']:r for r in speech_rows() if 'solo_pal' in r}
+check(len(perfiles_pal)==31 and {s for s,p in perfiles_pal.items() if not p['solo_pal']}=={'5447','5456','5471'},'Faltan perfiles PAL de voces')
+estereo={s[:4] for s in wanted if len(s)==5}
+def validar_pares():
+ rows={r['stream']:r for r in speech_rows()}
+ check(len(estereo)==15 and all(s[:4].isdigit() and (len(s)==4 or (len(s)==5 and s[-1] in 'lr')) for s in wanted),'Identificador STREAM incorrecto')
+ for sid in estereo:
+  check(all(sid+k in rows for k in 'lr'),'Falta un canal de '+sid)
+  def comun(k):
+   return {a:b for a,b in rows[sid+k].items() if a not in ('stream','gc_pcm_sha256')}
+  check(comun('l')==comun('r') and (comun('l').get('ambiente') in ('eco','sala') or sid in {'5360','5372','5373','5374','5375','5376','5377'}),'Pistas estéreo incompatibles '+sid)
+validar_pares()
+check(len(wanted)==len(speech_rows())==404 and set(read('native.json'))==wanted,'Inventario de voces incompleto o repetido')
+check(all(hz==(44100 if sid in ('6010','6011') else 32000) for sid,hz in stream_hz.items()),'Frecuencia STREAM incorrecta')
 if __name__=='__main__':
  args=[Path(x).resolve() for x in sys.argv[2:]]
  if sys.argv[1]=='update':update(*args)

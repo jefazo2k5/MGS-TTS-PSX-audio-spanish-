@@ -1,0 +1,97 @@
+#pragma once
+#include "runtime.h"
+#include "rodar_psx.h"
+#include <bit>
+
+namespace rt::fisicapsx {
+inline constexpr u32 entrada = 0x7F3C4634u, regreso = 0x7F3E9BCCu;
+inline constexpr u32 carrera = 0x7F3CF688u, avance = 0x7F3D1DA8u, retroceso = 0x7F3D2344u;
+inline constexpr u32 arranque = @SALIDA@u, giro = @GIRO@u;
+struct Paso { int x,z; };
+struct Equipo {
+    u32 arma, tabla, lento, correr, frente, atras, despacio;
+    const Paso *salida, *normal, *alerta, *suelo, *vuelta;
+};
+@DATOS@
+
+inline bool memoria(u32 p) {
+    return !(p&3u) && ((p>=0x7e000000u && p<=0x817ff000u) ||
+                       (p>=0xc0000000u && p<=0xc17ff000u));
+}
+inline float real(u32 p) { return std::bit_cast<float>(peekGuest32(p)); }
+
+// 7F3C2AD0 uses the larger component. Preserve the slow analogue gait, but
+// allow a strong diagonal to cross the same gate as a single axis.
+inline bool diagonal(u32 pad, int umbral) {
+    if (!(peekGuest32(pad+16)&4u)) return false;
+    const u32 par = peekGuest32(pad+20);
+    const int x = int((par>>8)&255)-128, z = int(par&255)-128;
+    return x && z && x*x+z*z>=umbral*umbral;
+}
+
+inline void ajustar(const Ctx& c, u32 addr) {
+    if (addr!=entrada || c.lr!=regreso || !rodarpsx::activo() ||
+        !regionChosen() || settings::get().buttonLayout!=0 || !gameInPlay() ||
+        gamePaused() || codecOpen() || cinematicSkip() || !gfx::frameHadWorld() ||
+        gfx::menuOpen() || firstPersonAim() || snakeAgainstWall()) return;
+    bool abriendo=false;
+    if (hudWindowSide(&abriendo) || abriendo) return;
+    const u32 s=c.r[3];
+    if (!memoria(s) || s!=c.r[31] || gameSym("SnakeActorPtr")!=0x805577dcu ||
+        peekGuest32(0x805b0b24u)!=s || peekGuest32(0x805b0b20u)!=s+64 ||
+        peekGuest32(0x805577dcu)!=s+464 || peekGuest32(s+472)!=s+80 ||
+        (peekGuest32(s+500)&1u) || !(peekGuest32(s+216)&0x100u) ||
+        (peekGuest32(s+2668)&0x02000010u)) return;
+    const u32 estado=peekGuest32(s+2628), tick=peekGuest32(s+2640);
+    if ((estado!=carrera && estado!=avance && estado!=retroceso) ||
+        !tick || peekGuest32(s+2632)!=6u*tick || peekGuest32(s+2636)!=tick-1) return;
+    const u32 mando=peekGuest32(s+3980), pad=peekGuest32(s+2764);
+    if (mando>3 || pad!=0x7f47d860u+44*mando || !(peekGuest32(pad+4)&0xf000u)) return;
+    const u32 dir=peekGuest32(s+1024);
+    if (dir>=4096 || (peekGuest32(pad+16)>>16)!=dir) return;
+    const u32 arma=peekGuest32(s+2480), accion=peekGuest32(s+1320);
+    const Equipo* e=nullptr;
+    for (const Equipo& p:equipos) if (p.arma==arma) {e=&p;break;}
+    if (!e || peekGuest32(s+1032)!=e->tabla) return;
+    const u32 slot=peekGuest32(0x7f47d798u);
+    if ((slot!=0x80566590u && slot!=0x805680f8u) || peekGuest32(slot+300)>>16!=arma) return;
+    // The guest counter survives save/restore. One 25 Hz PSX step spans
+    // two 50 Hz GGSPA4 updates. Do not accumulate time in host static data.
+    const u32 t=(tick-1)/2;
+    Paso p;
+    if (estado==carrera) {
+        if (accion!=e->correr && !(accion==e->lento && diagonal(pad,91))) return;
+        const u32 alerta=peekGuest32(slot+320)&0xffffu;
+        const Paso* pista=(alerta==1 && !peekGuest32(s+2648)) ? e->alerta : e->normal;
+        p=t<arranque ? e->salida[t] : pista[(t-arranque)%17];
+        // At a reversal the PSX player brakes. Leave the actual turn to
+        // GGSPA4 and do not send the old stride into the opposite direction.
+        const u32 d=(dir-peekGuest32(s+96))&4095u;
+        if (d>=giro && d<=4096u-giro) p={0,0};
+    } else if (estado==avance) {
+        if (accion!=e->frente && !(accion==e->despacio && diagonal(pad,126))) return;
+        p=e->suelo[t%27];
+    } else {
+        if (accion!=e->atras) return;
+        p=e->vuelta[t%27];
+    }
+
+    // 7F03B1B4 has just added the root of the animation to the step.
+    // Replace that contribution only, retaining the original ground checks,
+    // height, fall, push vectors, collision response and scripted states.
+    const u32 modelo=peekGuest32(s+464), anim=peekGuest32(s+468);
+    if (!memoria(modelo) || !memoria(anim)) return;
+    const u32 padre=peekGuest32(modelo+68);
+    const u32 m=padre ? padre : modelo+4;
+    if (!memoria(m)) return;
+    const float xx=real(m), xz=real(m+8), zx=real(m+32), zz=real(m+40);
+    const float det=xx*zz-zx*xz;
+    if (!(det>0.85f && det<1.15f && xx*xx+xz*xz<1.15f && zx*zx+zz*zz<1.15f)) return;
+    const float x=real(anim+116), z=real(anim+124), n=x*x+z*z;
+    const float sx=real(s+80), sz=real(s+88);
+    if (!(n>0.0001f && n<65536.f && sx*sx+sz*sz<1048576.f)) return;
+    const float dx=(xx*p.x+zx*p.z)*0.5f, dz=(xz*p.x+zz*p.z)*0.5f;
+    wr32(s+80,std::bit_cast<u32>((sx-x)+dx));
+    wr32(s+88,std::bit_cast<u32>((sz-z)+dz));
+}
+}

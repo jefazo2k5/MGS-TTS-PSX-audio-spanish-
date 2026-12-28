@@ -1,0 +1,50 @@
+﻿STREAM;Situación;CD PSX;Origen;Equivalencia;Cambio;Segundos PAL de referencia;Segundos de fuente usados antes de relleno
+3420;Guardia · ¡Ahí está!;1;STAGE 0x755250;Por situación;Nueva;0.796;0.548
+3437;Guardia · ¡Ahí está!;1;STAGE 0x755250;Por frase;Nueva;0.688;0.548
+3552;Guardia · ¡Ahí está!;1;STAGE 0x755250;Por situación;Nueva;0.883;0.548
+3597;Guardia · ¿Qué ha sido eso?;1;STAGE 0x75ae10;Por frase;Nueva;1.43;0.674
+5007;Campbell explica el radar;1;VOX 9274;Por situación;Solo DVD PAL sin parche previo, opcional;34.997;33.335
+5099;Meryl grita y Snake responde «¡No, Meryl!» ante Mantis;1;VOX 21491;Por frase;Nueva;3.352;3.342
+5100;Snake intenta detener a Meryl cuando Mantis le da la orden;1;VOX 22828;Por frase;Nueva;3.377;3.376
+5101;Meryl pide a Snake que la siga entre las minas;1;VOX 23630;Por frase;Nueva;2.234;2.741
+5301;Epílogo, primera parte;2;VOX 28650;Por situación;Solo DVD PAL sin parche previo, opcional;48.501;34.8
+5302;Epílogo, segunda parte;2;VOX 28855;Por situación;Solo DVD PAL sin parche previo, opcional;38.99;30.56
+5353;Snake reacciona en area05a y area18a;1;VOX 93980;Por situación;Nueva;0.43;0.429
+5356;Snake se rinde durante la tortura;1;VOX 94814;Por frase;Nueva;2.265;2.255
+5357;Snake exhala en area18b;1;VOX 94854;Por situación;Nueva;0.845;0.844
+5358;Snake reacciona en area20a;1;VOX 94864;Por situación;Nueva;0.43;0.429
+5424;Mantis · demostración y combate;1;VOX 22549;Por frase;Solo DVD PAL sin parche previo, opcional;16.951;14.502
+5425;Mantis · demostración y combate;1;VOX 22639;Por frase;Solo DVD PAL sin parche previo, opcional;8.313;5.58
+5426;Mantis · demostración y combate;1;VOX 22674;Por frase;Solo DVD PAL sin parche previo, opcional;5.457;5.455
+5427;Mantis · demostración y combate;1;VOX 22712;Por frase;Solo DVD PAL sin parche previo, opcional;3.471;3.446
+5428;Psycho Mantis · ¡Apagón!;1;STAGE 0x1931290;Por frase;Nueva;1.707;0.859
+5429;Mantis · demostración y combate;1;VOX 22755;Por frase;Solo DVD PAL sin parche previo, opcional;14.954;11.794
+5430;Mantis · demostración y combate;1;VOX 22851;Por frase;Solo DVD PAL sin parche previo, opcional;5.434;4.928
+5431;Mantis · demostración y combate;1;VOX 22882;Por frase;Solo DVD PAL sin parche previo, opcional;4.423;3.326
+5445;Ninja · subtítulo PAL 75;1;VOX 18563;Por frase;Solo DVD PAL sin parche previo, opcional;6.537;4.796
+5446;Ninja · subtítulo PAL 76;1;VOX 18593;Por frase;Solo DVD PAL sin parche previo, opcional;4.496;3.726
+5447;Ninja · ¡Patético! El viejo Solid Snake…;1;VOX 18617;Por frase;Corrección de la copia conocida;5.893;4.551
+5448;Ninja · Es inútil;1;STAGE 0x1bd18d0;Por frase;Nueva;2.659;0.864
+5449;Ninja · Estúpido;1;STAGE 0x1bd2de0;Por frase;Nueva;1.961;1.168
+5450;Ninja · subtítulo PAL 80;1;VOX 18646;Por frase;Solo DVD PAL sin parche previo, opcional;14.314;9.486
+5451;Ninja · subtítulo PAL 82;1;VOX 18705;Por frase;Solo DVD PAL sin parche previo, opcional;7.811;6.053
+5452;Ninja · Bien hecho;1;STAGE 0x1bd4a50;Por frase;Nueva;3.049;0.71
+5453;Ninja · ¿Qué tal?;1;STAGE 0x1bd5ba0;Por frase;Nueva;1.928;0.805
+5454;Ninja · subtítulo PAL 83;1;VOX 18743;Por frase;Solo DVD PAL sin parche previo, opcional;2.558;1.956
+5455;Ninja · subtítulo PAL 84;1;VOX 18756;Por frase;Solo DVD PAL sin parche previo, opcional;2.391;2.333
+5456;Ninja · ¡Dame más fuerte!;1;VOX 18771;Por frase;Corrección de la copia conocida;2.391;2.179
+5457;Ninja · subtítulo PAL 86;1;VOX 18785;Por frase;Solo DVD PAL sin parche previo, opcional;3.472;2.316
+5458;Ninja · subtítulo PAL 87;1;VOX 18800;Por frase;Solo DVD PAL sin parche previo, opcional;4.369;3.77
+5459;Ninja · subtítulo PAL 88;1;VOX 18824;Por frase;Solo DVD PAL sin parche previo, opcional;3.885;2.754
+5461;Ninja · He esperado este dolor;1;STAGE 0x1bd8060;Por frase;Solo DVD PAL sin parche previo, opcional;3.209;1.502
+5462;Ninja · Más;1;STAGE 0x1bd6f40;Por frase;Solo DVD PAL sin parche previo, opcional;2.809;0.702
+5463;Ninja · Eso es;1;STAGE 0x1bdb360;Por frase;Solo DVD PAL sin parche previo, opcional;1.657;0.584
+5464;Ninja · Bien;1;STAGE 0x1bdc1a0;Por frase;Nueva;1.958;0.656
+5467;Ninja · subtítulo PAL 89;1;VOX 18842;Por frase;Solo DVD PAL sin parche previo, opcional;3.384;2.526
+5468;Ninja · subtítulo PAL 90;1;VOX 18858;Por frase;Solo DVD PAL sin parche previo, opcional;2.402;2.179
+5471;Ninja · ¡Es inútil! (subtítulo 92);1;STAGE 0x1bd18d0;Por frase;Corrección de la copia conocida;2.45;0.864
+5472;Ninja · subtítulo PAL 93;1;VOX 18874;Por frase;Solo DVD PAL sin parche previo, opcional;4.241;2.987
+5473;Ninja · subtítulo PAL 94;1;VOX 18893;Por frase;Solo DVD PAL sin parche previo, opcional;2.32;2.019
+5475;Ninja · subtítulo PAL 95;1;VOX 18906;Por frase;Solo DVD PAL sin parche previo, opcional;2.495;2.06
+5479;Ninja junto a Snake;2;VOX 21584;Por situación;Solo DVD PAL sin parche previo, opcional;27.796;22.45
+6010;Johnny · ¿Eh? en la celda, solo la interjección;1;VOX 33319;Por situación;Nueva;0.406;0.405

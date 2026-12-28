@@ -1,0 +1,86 @@
+#pragma once
+#include "fisica_psx.generated.h"
+
+namespace rt::caidapsx {
+// Only the normal Snake -> control -> vertical collision path. At entry
+// the parent frame still contains 7F01B918's saved LR at SP+164.
+inline int apoyo(const Ctx& c) {
+    const u32 ctrl=c.r[3], s=ctrl-64;
+    if (c.lr!=0x7f01bb60u || !rodarpsx::activo() || !fisicapsx::memoria(s) ||
+        peekGuest32(0x805b0b20u)!=ctrl || peekGuest32(0x805b0b24u)!=s ||
+        peekGuest32(0x805577dcu)!=s+464 || !fisicapsx::memoria(c.r[1]) ||
+        peekGuest32(c.r[1]+164)!=0x7f3e9e6cu) return -1;
+    return int(peekGuest32(s+216)>>8 & 255u);
+}
+
+// Project the step after PAL has found a floor, before its original clamp.
+// Use the actual vertical speed as the only state. This also survives a
+// save/restore and lets GGSPA4 reset it on the next ground contact.
+inline double proyectar(u32 ctrl, int previo, double pal, double limite, double radio) {
+    using namespace fisicapsx;
+    const u32 s=ctrl-64;
+    if (previo<0 || previo>1 || !memoria(s) || !regionChosen() ||
+        settings::get().buttonLayout!=0 || !gameInPlay() || gamePaused() ||
+        codecOpen() || cinematicSkip() || !gfx::frameHadWorld() || gfx::menuOpen() ||
+        firstPersonAim() || snakeAgainstWall() || gameSym("SnakeActorPtr")!=0x805577dcu ||
+        peekGuest32(s+472)!=s+80 || (peekGuest32(s+500)&1u) ||
+        (peekGuest32(s+132)&0x00020000u) || (peekGuest32(s+2668)&0x02340010u)) return pal;
+    bool abriendo=false;
+    if (hudWindowSide(&abriendo) || abriendo) return pal;
+    const u32 tick=peekGuest32(s+2640), mando=peekGuest32(s+3980), pad=peekGuest32(s+2764);
+    if (!tick || peekGuest32(s+2632)!=6u*tick || peekGuest32(s+2636)!=tick-1 ||
+        mando>3 || pad!=0x7f47d860u+44*mando || !(peekGuest32(pad+4)&0xf000u)) return pal;
+    const u32 dir=peekGuest32(s+1024);
+    if (dir>=4096 || (peekGuest32(pad+16)>>16)!=dir) return pal;
+    const u32 estado=peekGuest32(s+2628), accion=peekGuest32(s+1320);
+    const u32 arma=peekGuest32(s+2480), tabla=peekGuest32(s+1032);
+    const u32 slot=peekGuest32(0x7f47d798u);
+    if ((slot!=0x80566590u && slot!=0x805680f8u) || peekGuest32(slot+300)>>16!=arma) return pal;
+    const float x=real(s+80), z=real(s+88);
+    if (!(x*x+z*z<1048576.f)) return pal;
+    bool libre=false;
+    for (const Equipo& e:equipos) if (arma==e.arma && tabla==e.tabla) {
+        libre=(estado==carrera && (accion==e.correr || accion==e.lento)) ||
+              (estado==avance && (accion==e.frente || accion==e.despacio)) ||
+              (estado==retroceso && accion==e.atras);
+        break;
+    }
+    if (!libre) return pal;
+
+    // 7F3EA1E4 subtracts g from the previous vertical step after each
+    // update. A 25 Hz PSX drop after k updates is 32*k*(k+1)/2.
+    // Sample that same parabola at k=n/2, in 50 Hz PAL updates.
+    // The successive distances are 12,20,28,36,... so each pair
+    // covers exactly one PSX step (32,64,96,...).
+    constexpr float g=std::bit_cast<float>(@PAL@u);
+    constexpr int gravedad=@GRAVEDAD@;
+    const float y=real(s+68), v=real(s+84);
+    if (!(pal==y+v && v<=-g && y>-1000000.f && y<1000000.f &&
+          radio>=0 && radio<3000 && limite>-1000000 && limite<y)) return pal;
+    // 7F3EA224 records the floor on actual contact. Both the velocity
+    // and distance from that floor must match the preceding free-fall path.
+    const double salida=real(0x805b0a60u);
+    int bajado=0, anterior=0;
+    for (u32 n=1;n<=24 && n<=tick;++n) {
+        const int paso=(2*int(n)+1)*gravedad/8;
+        if (-float(anterior)-g==v) {
+            // Do not join a fall already in progress, a change of floor,
+            // or a trajectory whose velocity was altered by an impulse.
+            if (previo!=int(n==1)) return pal;
+            const double recorrido=salida-(y-radio);
+            if (!(recorrido-bajado<0.125 && bajado-recorrido<0.125)) return pal;
+            const double fondo=(n==1 ? y : limite)-radio;
+            if (!(real(s+208)-fondo<0.125 && fondo-real(s+208)<0.125)) return pal;
+            // Keep PAL floor adhesion on stairs and avoid drops above
+            // the 2000-unit discontinuity check in the PAL collision code.
+            const double desnivel=y-limite+bajado;
+            if (!(desnivel>g && desnivel<=2000)) return pal;
+            wr32(s+84,std::bit_cast<u32>(-float(paso)));
+            return double(y-float(paso));
+        }
+        anterior=paso;
+        bajado+=paso;
+    }
+    return pal;
+}
+}

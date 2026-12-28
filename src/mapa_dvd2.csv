@@ -1,0 +1,54 @@
+﻿DEMO_GC_DVD2;escena_GC;evidencia;CD_PSX;pista_TXT;extra_por_comprobar;sector_PSX_hex;lineas_PSX;audio_PSX_ms;primer_sub_PSX_ms;fin_ultimo_sub_PSX_ms;edicion
+00A881;s16_00a0;DMO sin texto;1;00071;;0x018D2B;0;;;;Torres. Sin texto PSX
+00A96F;s16_01a1;DMO;1;00073;;0x019200;13;;;;Con cuerda. Revisar línea 9
+00B794;s16_01a2;DMO;1;00074;;0x0196BE;13;;;;Sin cuerda. Revisar línea 9
+00C5EE;s16_02a0;Sin asignar;;;;;;;;;Torre. Revisar imagen y efectos
+00C7F8;s16_03a0;Sin asignar;;;;;;;;;Torre. Revisar imagen y efectos
+00C9BE;s17_01a0;DMO;1;00075;;0x019B7D;66;;;;Otacon en la torre
+00DCF3;s17_02a0;DMO;1;00076;;0x01A9DA;9;;;;Hind D. Antes del combate
+00E04B;s17_04a0;DMO;1;00077;;0x01AC24;5;;;;Hind D. Después del combate
+00E895;s18_00a0;Sin asignar;;;;;;;;;Nieve. Revisar imagen y efectos
+00EA8B;s18_021a0;Sin asignar;;;;;;;;;Nieve. Revisar imagen y efectos
+00F2ED;s18_03a0;Contexto;1;00078 + 00079;;0x01AF37 + 0x01C81E;78 + 37;;;;Wolf. Revisar unión y cortes
+013E9A;s19_01a0;DMO;2;00004;;0x00132D;3;14303;1600;12480;Montacargas
+014D1B;s20_01a0;DMO;2;00006;;0x001527;44;144335;4320;139960;Raven con reproche. Línea 5 de 16,120 a 17,960 s
+019AD4;s20_01a1;DMO;2;00007;;0x0024B2;43;142601;4320;138080;Raven sin reproche
+01E635;s20_03a0;DMO;2;00008;;0x003390;18;82353;4520;79360;Raven herido
+01F2BB;s20_03b0;DMO;2;00009;;0x003C72;8;49195;11640;45040;DARPA y Decoy Octopus
+01F6C5;s20_03c0;DMO;2;00010;;0x0040EE;16;63065;1440;53560;Despedida de Raven
+023D6D;s21_01a0;Contexto sin texto;2;00011;;0x0048E1;0;6502;;;Acceso a REX. Sin texto PSX
+023E40;s21_05a0;DMO;2;00012;;0x004967;113;299506;120;291160;Liquid y Ocelot
+026083;s21_05c0;DMO;2;00013;;0x006821;28;90155;240;86640;Terminales y llave PAL
+026C6C;s22_01a0;DMO;2;00014;;0x007173;6;28607;9200;26960;PAL 1. Enfriar
+026E9C;s22_02a0;DMO;2;00015;;0x007442;6;28607;10880;26640;PAL 2. Calentar
+0270B5;s23_011a0;Sin asignar;;;;;;;;;Cambio de tarjeta A
+0271FA;s23_011a1;Sin asignar;;;;;;;;;Cambio de tarjeta B
+027337;s23_011a2;Sin asignar;;;;;;;;;Cambio de tarjeta C
+027445;s23_01a0;DMO;2;00016;;0x007719;6;26657;5240;25480;PAL 3. Activación
+0277AE;s23_02a0;DMO;2;00017;00018;0x0079D8 + 0x008403;49 + 55;116595 + 170125;480 + 160;114120 + 159920;Liquid y FOXDIE. Solo 17 tiene el mismo código. Probar 18 a continuación
+02A206;s24_01a0;DMO sin texto;2;00019;;0x0096F5;0;32074;;;REX. Sin texto PSX
+02A623;s24_02a0;Contexto;2;00020;;0x009A43;55;211518;13440;207400;REX y Gray Fox
+02D43B;s24_02a1;Contexto;2;00021;;0x00B31B;16;66099;4080;63720;Gray Fox. Últimas palabras
+02DF60;s24_04a0;Contexto;2;00022;00023;0x00BA70 + 0x00BEA1;3 + 0;40093 + 19071;680;36120;REX. Probar 22. Revisar 23 solo como referencia sin texto
+02E6A4;s25_01a0;Sin asignar;;;;;;;;;Sobre REX. Revisar introducción
+02EFCF;s25_01b0;DMO;2;00024;;0x00C02D;44;119412;1280;115120;Les enfants terribles
+02FAA6;s25_01b1;DMO;2;00025;;0x00CA35;8;16687;840;16080;Soldados Genoma
+02FD7A;s25_01b2;DMO;2;00026;;0x00CBAE;34;95573;80;92600;Teoría asimétrica
+0306C5;s25_01c0;DMO;2;00027;;0x00D3EA;25;56564;3200;54720;Liquid muestra a Meryl
+030CB0;s25_01e0;DMO;2;00028;;0x00D8F6;10;51146;1080;49440;Antes del duelo
+031538;s26_011a0;Sin asignar;;;;;;;;;Caída. Revisar el grito del 29 sin asignarlo
+031F93;s26_02a0;DMO;2;00030;;0x00DE5D;70;276968;1200;244720;Tras el duelo. Ruta Otacon
+033F47;s26_03a0;DMO;2;00031;;0x00F8FE;37;99041;440;94800;Tras el duelo. Ruta Meryl
+034E5F;s26_03c0;DMO;2;00032;;0x01017C;26;99041;40;90160;Salida con Meryl
+035AAE;s27_03a0;Sin asignar;;;;;;;;;Jeep con Meryl
+035D02;s27_03a1;Sin asignar;;;;;;;;;Jeep con Otacon
+035FA9;s27_05a0;Sin asignar;;;;;;;;;Persecución con Meryl
+036406;s27_05a1;Sin asignar;;;;;;;;;Persecución con Otacon
+036906;s28_01a0;DMO;2;00033;;0x010AC6;18;121580;23680;117240;Accidente con Meryl
+038407;s28_01a1;DMO;2;00034;;0x01162C;18;121580;23520;117200;Accidente con Otacon
+03A370;s28_01c0;DMO;2;00035;;0x012190;34;111611;5840;108120;Naomi en ruta Meryl I
+03ACCB;s28_01c1;DMO;2;00036;;0x012BEF;10;39010;1320;34480;Naomi en ruta Meryl II
+03AFA1;s28_01d0;DMO;2;00037;;0x012FB9;34;111611;5840;108120;Naomi en ruta Otacon I
+03BBAF;s28_01d1;DMO;2;00038;;0x013A17;10;39010;1320;34480;Naomi en ruta Otacon II
+03BEA8;s28_01e0;DMO;2;00039;;0x013DD6;50;155605;2560;135520;Final con Meryl
+03CC55;s28_01f0;DMO;2;00040;;0x014E10;54;175109;5360;157080;Final con Otacon

@@ -1,14 +1,21 @@
 from material import *
-def verify(paths):
+def verificar_stream(paths):
+ from labios_pal import catalogo
+ catalogo()
  check(len(paths)==4 and len(set(paths))==4,'Elige cuatro discos distintos')
  ds=discs.read_psx(paths[:2])
  with ps.PSImage(discs.pista(paths[0])) as im:
   check(ps.H(im.file('RADIO.DAT'))=='425c839096735f03ccd27076ce1f48fa50d08d5885c35dbdec6556aabd2de5bd','RADIO.DAT CD1 no coincide')
-  bank=im.file('STAGE.DIR')
-  for row in read('speech.json'):
-   if 'wave_offset_stage_cd1' not in row:continue
-   p=int(row['wave_offset_stage_cd1'],16)
-   check(ps.H(bank[p:p+row['source_frames']//28*16])==row['adpcm_sha256'],'Banco de guardias distinto')
+  bank=banco_psx(im)
+  for row in speech_rows():
+   sid=row['stream']
+   if 'sector_psx' in row:
+    a,_,_=ps.ps_packets(ds[row['cd_psx']],2048*row['sector_psx'])
+    check(ps.H(a)==row['adpcm_sha256'],'Voz de PSX distinta '+sid)
+   else:
+    for pieza in row.get('pieces',[row]):
+     p=int(pieza['wave_offset_stage_cd1'],16)
+     check(ps.H(bank[p:p+pieza['source_frames']//28*16])==pieza['adpcm_sha256'],'Muestra de STAGE distinta '+sid)
  plan=[]
  for i,path in enumerate(paths[2:]):
   discs.gc(path,i)
@@ -28,6 +35,8 @@ def verify(paths):
    check(ps.H(mm[off:off+n])=='40ac9a7ff71416e04f8ee13a57be2f8a2f8e9e3565c60f89ce22cfab44c219d2','VOX GC distinto')
  decisions(plan)
  ps.jwrite(P.parent/'REVISION_STREAM.json',plan)
+def verify(paths):
+ verificar_stream(paths)
  demo.make_signatures(paths[2])
  print('Discos verificados')
 if __name__=='__main__':verify([Path(p).resolve(strict=True) for p in sys.argv[1:]])

@@ -2,6 +2,8 @@
 #include "runtime.h"
 #include "file_mods.h"
 #include <cstdint>
+#include <array>
+#include <utility>
 #include <string>
 #include <cstddef>
 #include <filesystem>
@@ -98,8 +100,8 @@ inline constexpr Entry entries[]={
     {0x00245Fu, 2u, 63247u, L"00059.wav"},
     {0x002516u, 2u, 89398u, L"00062.wav"},
     {0x0025FDu, 2u, 48947u, L"00063.wav"},
-    {0x002682u, 2u, 87000u, L"00064.wav"},
-    {0x00278Au, 2u, 77000u, L"00065.wav"},
+    {0x002682u, 2u, 87136u, L"00064.wav"},
+    {0x00278Au, 2u, 77056u, L"00065.wav"},
     {0x00289Bu, 2u, 45625u, L"00066.wav"},
     {0x0028F7u, 2u, 26437u, L"00067.wav"},
     {0x00292Cu, 2u, 59873u, L"00068.wav"},
@@ -112,8 +114,8 @@ inline constexpr Entry entries[]={
     {0x002D0Bu, 2u, 3092u, L"00075.wav"},
     {0x002D16u, 2u, 4138u, L"00076.wav"},
     {0x002D23u, 2u, 83328u, L"00083.wav"},
-    {0x002E6Fu, 2u, 34000u, L"00084.wav"},
-    {0x002EC9u, 2u, 102000u, L"00085.wav"},
+    {0x002E6Fu, 2u, 34048u, L"00084.wav"},
+    {0x002EC9u, 2u, 102144u, L"00085.wav"},
     {0x003098u, 2u, 99456u, L"00100.wav"},
     {0x00348Du, 2u, 45920u, L"00125.wav"},
     {0x003552u, 2u, 120512u, L"00126.wav"},
@@ -1019,8 +1021,6 @@ inline const Entry* find(u32 id) {
 struct Playback {
  const Entry* current=nullptr;
  u32 handle=0xffffffffu;
- bool binding=false;
- const Ctx* owner=nullptr;
  u32 codec_actor=0;
  std::vector<u8> data;
  size_t begin=0,frames=0,cursor=0,output=0;
@@ -1028,6 +1028,30 @@ struct Playback {
  int disc=0;
  bool mixed=false;
 };
+// A VOX request may fail before native registration. Keep the audible
+// stream until PAL has actually allocated its successor (REL 8438).
+struct Pending {
+ const Ctx* owner=nullptr;
+ u32 id=0, actor=0;
+ int disc=-1;
+ bool creating=false;
+ Playback prepared;
+};
+inline std::array<Pending,8> pending{};
+inline void forgetRequests(){for(auto& p:pending)p=Pending{};}
+inline void discardOldDisc(){
+ const auto current=discNumber();
+ for(auto& p:pending)if(p.owner&&p.disc!=current)p=Pending{};
+}
+inline Pending* lookup(const Ctx& c){
+ for(auto& p:pending)if(p.owner==&c)return &p;
+ return nullptr;
+}
+inline Pending* reserve(Ctx& c){
+ if(auto p=lookup(c)){*p=Pending{};return p;}
+ for(auto& p:pending)if(!p.owner)return &p;
+ return nullptr;
+}
 inline Playback playback;
 inline std::mutex guard;
 // Callers below hold guard; these two helpers must not lock it recursively.
@@ -1083,11 +1107,12 @@ inline bool loadWave(const Entry& e,Playback& st){
 }
 inline void frameBegin(){
  std::lock_guard lock(guard);
+ discardOldDisc();
  // Clear an old-disc stream even while paused or before OUTPUT is reached.
  if(playback.current&&playback.disc!=discNumber())stopPlayback("disc_change",0);
  playback.mixed=false;
 }
-inline void reset(){std::lock_guard lock(guard);stopPlayback("state_load",0);}
+inline void reset(){std::lock_guard lock(guard);forgetRequests();stopPlayback("state_load",0);}
 inline void mix(s32* l,s32* r,int n){
  std::lock_guard lock(guard);
  auto& st=playback;
@@ -1116,34 +1141,57 @@ inline void trace(Ctx& c,u32 addr){
  if(!active)return;
  std::lock_guard lock(guard);
  if(playback.current&&playback.disc!=discNumber())stopPlayback("disc_change",0);
+ discardOldDisc();
+ if(addr==stream_stop_all){
+  forgetRequests();stopPlayback("native_stop_all",0xffffffffu);return;
+ }
+ if(addr==stream_cancel||addr==stream_release){
+  if(playback.current&&playback.handle==c.r[3])
+   stopPlayback(addr==stream_cancel?"native_cancel":"native_release",c.r[3]);
+  return;
+ }
  if(addr==stream_create){
-  if(playback.current && c.lr==0x7F0105ACu && c.r[6]==playback.current->id){playback.binding=true;playback.owner=&c;}
+  if(c.lr!=0x7F0105ACu)return;
+  auto p=lookup(c);
+  if(p&&p->id==c.r[6])p->creating=true;
+  else if(p)*p=Pending{};
   return;
  }
  if(addr==stream_registered){
-  if(playback.current && playback.binding && playback.owner==&c && c.lr==0x7F01043Cu && c.r[30]<0x80000000u){
-   playback.handle=c.r[30];playback.binding=false;playback.owner=nullptr;
-   logf("psxes","BIND id=%08X handle=%08X",playback.current->id,playback.handle);
+  if(c.lr!=0x7F01043Cu)return;
+  auto p=lookup(c);
+  if(!p||!p->creating)return;
+  Pending next=std::move(*p);
+  *p=Pending{};
+  const auto handle=c.r[30];
+  if(handle>=0x80000000u)return;
+  auto& ready=next.prepared;
+  const auto e=find(next.id);
+  if(!e){
+   // Other PAL sounds use the same dispatcher. Only a genuine codec
+   // successor or reuse of the active handle can supersede this WAV.
+   if(next.actor||(playback.current&&playback.handle==handle))stopPlayback("next_vox",next.id);
+   if(next.actor)logf("psxes","ORIGINAL id=%08X",next.id);
+   return;
   }
+  if(playback.current&&playback.handle==handle&&playback.current==e&&playback.codec_actor==next.actor)return;
+  if(!ready.current&&!loadWave(*e,ready)){
+   if(next.actor||(playback.current&&playback.handle==handle))stopPlayback("next_vox",next.id);
+   logf("psxes","ERROR WAV id=%08X CD%u",next.id,e->cd);return;
+  }
+  if(playback.current)stopPlayback("next_vox",next.id);
+  ready.current=e;ready.disc=next.disc;ready.codec_actor=next.actor;ready.handle=handle;
+  playback=std::move(ready);
+  if(next.id==0x55Fu&&next.actor)
+   logf("psxes","VR id=%08X original=%08X duration_ms=%u",next.id,0x558u,e->duration);
+  else logf("psxes","PLAY id=%08X CD%u duration_ms=%u AX",next.id,e->cd,e->duration);
+  logf("psxes","BIND id=%08X handle=%08X",next.id,handle);
   return;
  }
- if(addr==stream_cancel || addr==stream_release){
-  const bool exact=playback.handle!=0xffffffffu && playback.handle==c.r[3];
-  // Verified callers in the PAL codec state machine use actor+0x17c, the
-  // same field where request (24957C) stores the returned native handle.
-  const bool same_codec_unbound=addr==stream_cancel && playback.handle==0xffffffffu && playback.codec_actor && playback.codec_actor==c.r[31] && (c.lr==0x7F249508u || c.lr==0x7F249CDCu || c.lr==0x7F249D9Cu) && c.r[3]<0x80000000u;
-  if(playback.current && (exact||same_codec_unbound))stopPlayback(addr==stream_cancel?"native_cancel":"native_release",c.r[3]);
-  return;
- }
- if(addr==stream_stop_all){if(playback.current)stopPlayback("native_stop_all",0xffffffffu);return;}
  if(addr!=request)return;
- u32 id=c.r[3];const auto* e=find(id);
- if(playback.current && playback.current->id==id)return;
- if(playback.current)stopPlayback("next_vox",id);
- if(!e){logf("psxes","ORIGINAL id=%08X",id);return;}
- if(!loadWave(*e,playback)){clearPlayback();logf("psxes","ERROR WAV id=%08X CD%u",id,e->cd);return;}
- playback.current=e;playback.disc=discNumber();
- if(c.lr==0x7F249580u)playback.codec_actor=c.r[31];
- logf("psxes","PLAY id=%08X CD%u duration_ms=%u AX",id,e->cd,e->duration);
+ auto slot=reserve(c);
+ if(!slot){logf("psxes","QUEUE_FULL id=%08X",c.r[3]);return;}
+ slot->owner=&c;slot->disc=discNumber();slot->id=c.r[3];
+ if(c.lr==0x7F249580u)slot->actor=c.r[31];
 }
 }

@@ -8,7 +8,6 @@ import re
 import struct
 import subprocess
 
-import zlib
 
 import numpy as np
 from scipy import fft
@@ -53,47 +52,6 @@ def crudo(datos,hz,ch):
     opts=['-f','s16le','-ar',str(hz),'-ac',str(ch),'-i','pipe:0']
     if ch==1:opts+=['-af','pan=stereo|c0=c0|c1=c0']
     return convertir(datos,opts)
-
-N,H,F,T=4096,1024,1024,512
-W=np.hanning(N+1)[:-1].astype('f')
-def cantidad(n):return (n+H-1)//H+3
-def ventanas(x):
-    p=np.pad(x.T,((0,0),(N-H,N)),mode='constant')
-    return np.lib.stride_tricks.sliding_window_view(p,N,axis=-1)[:,::H][:,:cantidad(len(x))]
-def analisis(v):
-    return fft.rfft(v*W,axis=-1,workers=1,overwrite_x=True)
-def abrir_mask(p,n):
-    b=Path(p).read_bytes()
-    sig,largo,tipo=struct.unpack_from('<4sIB',b,0)
-    if sig!=b'MGS1' or n!=largo or tipo not in (0,1,2):raise ValueError('Máscara de otra pista')
-    return np.frombuffer(zlib.decompress(b[9:]),dtype='u1').reshape(cantidad(n),F) if tipo==2 else None,tipo
-def voz(x,p,gc):
-    """El fichero solo contiene coeficientes de separación, sin forma de onda."""
-    q,tipo=abrir_mask(p,len(x))
-    if tipo==0:return np.zeros_like(x)
-    if tipo==1:return x.copy()
-    v=ventanas(x)
-    salida=np.zeros((2,len(q)*H+N),np.float32)
-    altos=np.linspace(1.,0.,176,dtype='f')**2
-    for a in range(0,len(q),T):
-        b=min(a+T,len(q))
-        if not np.any(q[a:b]):continue
-        X=analisis(v[:,a:b])
-        mask=q[a:b].astype('f')*(1/63.)
-        X[:,:,:F]*=mask
-        X[:,:,F:F+len(altos)]*=mask[:,-80:].mean(axis=1)[:,None]*altos
-        X[:,:,F+len(altos):]=0.
-        y=fft.irfft(X,n=N,axis=-1,workers=1,overwrite_x=True)
-        y*=W*(2./3.)
-        for k in range(4):salida[:,(a+k)*H:(b+k)*H]+=y[:,:,k*H:(k+1)*H].reshape(2,-1)
-    result=salida[:,N-H:N-H+len(x)].T.copy()
-    if not gc:
-        # Preservar el centro y reducir reverberación lateral de la mezcla donante.
-        mid=(result[:,0]+result[:,1])*.5
-        result*=.36
-        result+=mid[:,None]*.64
-    return result
-
 
 def sha(data):
     return hashlib.sha256(data).hexdigest()
@@ -142,5 +100,74 @@ def fuente(k,archivos,metadatos):
         x=crudo(decode(b,ch,hz) if tipo=='DEMO' else b,hz,ch)
         return x
 
-def donante(k,archivos,metadatos,mascaras):
-    return voz(fuente(k,archivos,metadatos),mascaras/(k+'.msk'),False)
+
+def separar_fuente(k):
+    """Cine estéreo y los diecinueve informes de misión con fondo en mono."""
+    cd,tipo,n = validar_key(k)
+    return tipo == 'DEMO' or (cd == 1 and 2 <= n <= 20)
+
+
+@lru_cache(maxsize=2)
+def _filtro(up):
+    # Interpolación sinc con ventana Kaiser. Los pasos de 1/2 y 3/4 de
+    # muestra coinciden exactamente con las fases de la rejilla.
+    ancho = 64*up
+    t = np.arange(-ancho, ancho+1, dtype=np.float64) / up
+    corte = .9475937167399596
+    h = corte*np.sinc(corte*t)*np.kaiser(len(t),14.769656459379492)
+    return h.astype(np.float32)
+
+
+def remuestrear_uvr(pcm, hz, ch):
+    from scipy.signal import upfirdn
+    need((hz,ch) in ((22050,1),(33075,2)), 'Formato de PSX inesperado para UVR.')
+    up,down = (2,1) if hz==22050 else (4,3)
+    x = np.frombuffer(pcm,dtype='<i2').reshape(-1,ch).astype(np.float32) / 32768.
+    n = (len(x)*up + down-1)//down
+    previo = (-64*up)%down
+    origen = (64*up+previo)//down
+    h = np.pad(_filtro(up), (previo,0))
+    y = upfirdn(h, x, up=up, down=down, axis=0)[origen:origen+n].copy()
+    if len(x)*up % down:
+        y[-1] = 0.
+    need(y.shape == (n,ch) and np.isfinite(y).all(), 'Error al remuestrear la toma de PSX.')
+    return np.repeat(y,2,axis=1) if ch == 1 else y
+
+
+@lru_cache(maxsize=1)
+def _decoder():
+    from PSX.extractor import Decoder
+    return Decoder(BASE.parent/'psdecode_x64.dll')
+
+
+def para_uvr(k, archivos, metadatos):
+    """Valida las huellas existentes antes de decodificar el ADPCM para UVR."""
+    if not separar_fuente(k):
+        return fuente(k, archivos, metadatos)
+    from PSX.extractor import ps_packets
+    cd,tipo,n = validar_key(k)
+    meta = metadatos[k]
+    hz,ch = meta['hz'],meta['ch']
+    need(meta['tipo']==tipo and (hz,ch)==((22050,1) if tipo=='VOX' else (33075,2)),
+         'Formato incompatible en '+k)
+    data = archivos[requerido(k)]
+    b = leer_toma(data,meta['sector'],tipo)
+    need(sha(b)==meta['sha'], 'La toma de PSX no coincide con '+k)
+    dec = _decoder()
+    if tipo=='VOX':
+        a,h,_ = ps_packets(data,meta['sector']*2048)
+        pcm,rate,canales = dec.pcm(a,h)
+        need((rate,canales)==(hz,ch) and len(pcm)==len(b),'Longitud de voz distinta en '+k)
+    else:
+        pcm = adpcm_estereo(b,dec)
+    return remuestrear_uvr(pcm,hz,ch)
+
+
+def adpcm_estereo(b,dec):
+    need(len(b)>0 and len(b)%8192==0,'Intercalado de audio no compatible.')
+    planos = np.frombuffer(b,dtype=np.uint8).reshape(-1,2,4096)
+    y = np.empty((len(b)//32*28,2),dtype='<i2')
+    for ch in range(2):
+        mono = dec.decode(planos[:,ch].tobytes())
+        y[:,ch] = np.frombuffer(mono,dtype='<i2')
+    return y.tobytes()

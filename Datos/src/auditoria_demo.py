@@ -15,10 +15,6 @@ def validar_pcm(path,hz,n):
         f.setpos(n-1)
         check(len(f.readframes(1))==4,'WAV truncado '+path.name)
 
-def crear_visor(recetas,local,plan):
-    from visor_local import crear
-    crear(recetas,local,plan)
-
 ACTIVAS={'automatica','personal'}
 
 def leer_plan(dest):
@@ -43,8 +39,6 @@ def preparar_importacion(dest):
     for grupo in f1['ambiguous_demo']:vetadas.update(grupo)
     dur={r['id']:round(r['duration']*32000) for r in demo.CAT['rows']}
     dur.update({k:v['frames'] for k,v in f1.get('modified_demo',{}).items()})
-    visor=dest/'Escuchar.html'
-    check(visor.is_file(),'Falta el visor de las mezclas')
     cambios=[]
     for s in plan['escenas']:
         k,d=s['id'],s['dvd']
@@ -60,16 +54,13 @@ def preparar_importacion(dest):
             validar_pcm(dest/s['archivo'],44100,s['n'])
         check(digest(dest/s['archivo'])==s['huella'],'Mezcla modificada durante la instalación '+k)
     if cambios:
-        html=visor.read_text('utf8')
         for s in cambios:
             original=s['archivo']
             archivo=dest/'Revision_DEMO/Excluidas'/f"DVD{s['dvd']}"/Path(original).name
             archivo.parent.mkdir(parents=True,exist_ok=True)
             (dest/original).rename(archivo)
             s.update(accion='excluida',sustituidas=0,archivo=archivo.relative_to(dest).as_posix(),origen='Firma ambigua. El juego conserva el DVD.')
-            html=html.replace(original,s['archivo'])
-            print('Solo para escucha. Firma no exclusiva',original)
-        visor.write_text(html,encoding='utf8')
+            print('El juego conserva la pista del DVD por firma ambigua',original)
     plan['firmas']={f'DVD{d}':digest(base/f'DVD{d}/signatures.bin') for d in (1,2)}
     publicar(dest/'DEMO_AUTOMATICAS.json',plan)
 
@@ -104,13 +95,13 @@ def verificar_importacion(dest,registrar=False):
             w.writeheader();w.writerows(plan['escenas'])
         with (historial.parent/'Separacion.csv').open('w',newline='',encoding='utf-8-sig') as f:
             w=csv.writer(f,delimiter=';')
-            w.writerow(['dvd','id','motor','fuente','proceso','directo_medio','apoyo_medio','apoyo_fuerte_s','ganancia_minima','muestras_limitadas','bloques_bajo_55dBFS'])
+            w.writerow(['dvd','id','motor','fuente','proceso','fondo','dispositivo_GC','dispositivo_PSX','solapamiento_GC','doble_polaridad_GC','solapamiento_PSX','doble_polaridad_PSX','ganancia_minima','muestras_limitadas','bloques_bajo_55dBFS'])
             for s in plan['escenas']:
                 r=s.get('separacion')
                 if not r:continue
                 for fuente,metodo in r['fuentes'].items():
                     inf=r['apoyos'].get(fuente,{})
-                    w.writerow([s['dvd'],s['id'],plan['motor'],fuente,metodo,inf.get('directo_medio',''),inf.get('apoyo_medio',''),inf.get('apoyo_fuerte_s',''),r['proteccion'],r.get('limitador_muestras',''),len(r['revisar_bajo'])])
+                    w.writerow([s['dvd'],s['id'],plan['motor'],fuente,metodo,r.get('base',''),r.get('separacion_gc',{}).get('dispositivo',''),inf.get('dispositivo',''),r.get('separacion_gc',{}).get('solapamiento',''),r.get('separacion_gc',{}).get('doble_polaridad',''),inf.get('solapamiento',''),inf.get('doble_polaridad',''),r['proteccion'],r.get('limitador_muestras',''),len(r['revisar_bajo'])])
         publicar(dest/'DEMO_AUTOMATICAS.json',plan)
     check(resultado==plan['resumen'],'Cambió el inventario de las DEMO')
     return resultado

@@ -10,11 +10,11 @@ Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 [Windows.Forms.Application]::EnableVisualStyles()
 
-$editionDir = 'MGS-Jugabilidad-PSX-13'
+$editionDir = 'MGS-Jugabilidad-PSX-13-UVR2'
 $discTitles = @('PSX · CD 1','PSX · CD 2','GameCube · DVD 1','GameCube · DVD 2','Destino')
 $psFilter = 'PlayStation en castellano|*.cue;*.bin;*.iso'
 $gcFilter = 'GameCube GGSPA4 PAL rev. 0|*.iso;*.gcm'
-$notice = 'Se descargan el motor, las herramientas y tres modelos de audio (105 MiB). Textos y voces se procesan en tu PC. WinGet instalará lo que falte de Python, Git, CMake, Ninja, LLVM, FFmpeg y Visual Studio Build Tools. Si falta WinGet, se usarán NuGet y PSGallery. Se necesitan varios GB y Windows puede pedir permisos de administrador. Al instalar, aceptas los acuerdos de los paquetes y sus fuentes.'
+$notice = 'Se descargan el motor, las herramientas y el modelo de UVR (56 MiB). Textos y voces se procesan en tu PC. WinGet instalará lo que falte de Python, Git, CMake, Ninja, LLVM, FFmpeg y Visual Studio Build Tools. Si falta WinGet, se usarán NuGet y PSGallery. Se necesitan varios GB y Windows puede pedir permisos de administrador. Al instalar, aceptas los acuerdos de los paquetes y sus fuentes.'
 function Select-ImagePath([Windows.Forms.IWin32Window]$Owner, [int]$Index) {
     $dialog = New-Object Windows.Forms.OpenFileDialog
     try {
@@ -56,7 +56,7 @@ function Resolve-SetupPaths([string[]]$Values) {
 function Show-SetupWindow([string[]]$Initial) {
     $form = New-Object Windows.Forms.Form
     $form.SuspendLayout()
-    $form.Text = 'MGS Rebuild PAL  ·  13'
+    $form.Text = 'MGS Rebuild PAL  ·  13 UVR2'
     $form.Font = New-Object Drawing.Font('Segoe UI',10)
     $form.StartPosition = 'CenterScreen'
     $form.AutoScaleMode = 'Dpi'
@@ -76,13 +76,13 @@ function Show-SetupWindow([string[]]$Initial) {
         $form.Controls.Add($label)
         return $label
     }
-    $head = Add-FormLabel 'Metal Gear Solid   /   Rebuild PAL' 24 16 745 40
+    $head = Add-FormLabel 'Metal Gear Solid   /   Rebuild PAL 13 UVR2' 24 16 745 40
     $head.ForeColor = $accent
     $head.Font = New-Object Drawing.Font('Segoe UI',17,[Drawing.FontStyle]::Bold)
     $hintText=if ($demoMode -eq '1x') {
         'Voces a velocidad original 1×. Las frases que no caben quedan con el fondo. Los discos se leen sin cambios.'
     } else {
-        'Extrae textos y voces de tus discos y monta las dos ediciones de DVD sin modificar las imágenes.'
+        'Extrae textos y voces, separa el audio con UVR y monta las cinemáticas de ambos DVD.'
     }
     $hint = Add-FormLabel $hintText 26 60 751 25
     $formats = Add-FormLabel 'PSX admite CUE, BIN o ISO. Para vídeo de PSX usa CUE o BIN de 2352 bytes. GameCube usa ISO o GCM PAL.' 26 85 756 25
@@ -174,14 +174,35 @@ function Find-Python {
     }
 }
 function New-DemoEnvironment([string]$PythonExe,[string]$Folder) {
-    Write-Host 'Preparando el entorno local de audio y las dependencias de las DEMO.'
+    Write-Host 'Preparando el entorno local de UVR MDX-Net para las DEMO.'
     & $PythonExe -I -m venv $Folder
     Assert-Exit 'Creación del entorno de audio'
     $exe=Join-Path $Folder 'Scripts\python.exe'
     if (!(Test-Path -LiteralPath $exe -PathType Leaf)) { throw 'El entorno de audio no contiene python.exe.' }
-    & $exe -I -m pip --isolated --disable-pip-version-check --no-input install --only-binary=:all: --retries 4 --timeout 90 'numpy==2.3.5' 'scipy==1.17.0' 'onnxruntime==1.22.0'
-    Assert-Exit 'Instalación local de NumPy, SciPy y ONNX Runtime'
-    & $exe -I -c 'import numpy,scipy,scipy.fft,onnxruntime;providers=onnxruntime.get_available_providers();print(numpy.__version__,scipy.__version__,onnxruntime.__version__,providers);assert ''CPUExecutionProvider'' in providers'
+    $pip = @('-I','-m','pip','--isolated','--disable-pip-version-check','--no-input')
+    $installArgs = @('install','--only-binary=:all:','--retries','4','--timeout','90')
+    & $exe @pip @installArgs 'numpy==2.3.5' 'scipy==1.17.0'
+    Assert-Exit 'Instalación local de NumPy y SciPy'
+    $verify = 'import numpy,scipy,scipy.fft,onnxruntime;providers=onnxruntime.get_available_providers();print(numpy.__version__,scipy.__version__,onnxruntime.__version__,providers);assert ''CPUExecutionProvider'' in providers'
+    if ($env:MGS_UVR_CPU -ne '1') {
+        try {
+            Write-Host 'UVR · Preparando DirectML con cambio automático a CPU.'
+            & $exe @pip @installArgs 'onnxruntime-directml==1.22.0'
+            Assert-Exit 'Instalación de ONNX Runtime DirectML'
+            & $exe -I -c ($verify + ';assert ''DmlExecutionProvider'' in providers')
+            Assert-Exit 'Verificación de ONNX Runtime DirectML'
+            return
+        } catch {
+            Write-Host "UVR · DirectML no disponible. Se usará CPU. $($_.Exception.Message)"
+            # Los dos paquetes comparten el módulo onnxruntime. No deben coexistir.
+            & $exe @pip uninstall -y onnxruntime-directml
+            Assert-Exit 'Retirada de ONNX Runtime DirectML'
+        }
+    }
+    Write-Host 'UVR · Preparando ONNX Runtime para CPU.'
+    & $exe @pip @installArgs 'onnxruntime==1.22.0'
+    Assert-Exit 'Instalación de ONNX Runtime para CPU'
+    & $exe -I -c $verify
     Assert-Exit 'Verificación de NumPy, SciPy y ONNX Runtime'
 }
 function Install-Tool([string]$id,[string]$override='') {
@@ -315,7 +336,7 @@ try {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'conversion') -Destination (Join-Path $work 'conversion') -Recurse
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'src') -Destination $src -Recurse
     End-Phase 'Preparacion'
-    Write-Host '[1/5] Edición 13 · Verificando discos, voces STREAM y sincronizacion del codec'
+    Write-Host '[1/5] Edición 13 UVR2 · Verificando discos, voces STREAM y sincronizacion del codec'
     & $python -B -u (Join-Path $src 'preflight.py') $cd1 $cd2 $dvd1 $dvd2
     Assert-Exit 'Verificacion de discos'
     & $python -B -u "$src\prueba_montaje.py" --recetas "$PSScriptRoot\Recetas"
@@ -343,7 +364,7 @@ try {
     $demoPython=Join-Path $demoEnv 'Scripts\python.exe'
     $recetas=Join-Path $work 'Recetas'
     & $demoPython -B -u "$src\recetas_locales.py" --modelos $recetas
-    Assert-Exit 'Descarga y verificación de los modelos de audio'
+    Assert-Exit 'Descarga y verificación del modelo UVR MDX-Net'
     & $demoPython -B -u "$src\prueba_montaje.py" --audio $recetas
     Assert-Exit 'Audio PSX y transformaciones de las DEMO'
     foreach ($videoTool in @('ffprobe.exe','ffplay.exe')) {
@@ -390,7 +411,7 @@ try {
         End-Phase 'Descarga y compiladores'
         Write-Host '[3/5] Generando las DEMO de ambos DVD y los recursos de PSX'
         & $demoPython -B -u "$src\recetas_locales.py" $cd1 $cd2 $dvd1 $dvd2 "$PSScriptRoot\Recetas" $recetas
-        Assert-Exit 'Lectura de los guiones y preparación de las máscaras de diálogo'
+        Assert-Exit 'Lectura de los guiones y preparación del audio de UVR'
         & $demoPython -B -u "$src\integrar_demos.py" $cd1 $cd2 $dvd1 $dvd2 $demos $local $recetas
         Assert-Exit 'Generación automática de DEMO'
         $manifest=Join-Path $local 'DEMO_AUTOMATICAS.json'

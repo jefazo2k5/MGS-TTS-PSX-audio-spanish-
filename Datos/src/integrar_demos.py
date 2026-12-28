@@ -7,7 +7,8 @@ import numpy as np
 import dialogos, demo, demo_dvd2, discs, mgs_datos as datos, mgs_pcm as pcm, mgs_uno as uno
 from PSX import extractor as ps
 from discs import check,digest
-from auditoria_demo import publicar, validar_pcm, crear_visor
+from auditoria_demo import publicar, validar_pcm
+from informes_locales import guardar_registro
 
 def cd_es(imagen,cd):
     with ps.PSImage(discs.pista(imagen)) as iso:
@@ -30,8 +31,9 @@ def cotejar(recetas,uno_activo):
         d,i=clave.split('_')
         check(f'Edicion/{d}/{i}/Receta.json' in indice and f'Edicion_1x/{d}/{i}/Receta_1x.json' in indice,
               'Falta una receta local en '+clave)
-    for nombre in ('mrx.int8','vocals','accompaniment'):
-        check('Modelo/'+nombre+'.onnx' in indice, 'Falta un modelo verificado.')
+    for modelo in dialogos.MODELOS.values():
+        nombre = 'Modelo/' + modelo['nombre']
+        check(indice.get(nombre)==modelo['sha256'], 'Falta un modelo verificado de UVR.')
     return refs
 
 def cache_previa(modo,huella):
@@ -61,18 +63,16 @@ def sesiones(recetas,refs):
 def render(ficha,extra,toma,don,raiz,salida,modelo,registro):
     gc=datos.ogg(toma.ogg,toma.muestras)
     check(len(gc)==ficha['n'],f"Longitud de audio inesperada en {ficha['gc_key']}. FFmpeg devolvió {len(gc)} muestras de {ficha['n']}.")
-    mask=raiz/'Mascaras'/(ficha['gc_key']+'.msk')
-    with mask.open('rb') as f:tipo=f.read(9)[8]
-    if tipo==1:
+    clave = ficha['gc_key']
+    if dialogos.es_briefing(clave):
         fondo=np.zeros_like(gc)
         registro['base']='Briefing de voz aislada'
     else:
         bloques=[(round(b['inicio']*44100),round(b['fin']*44100)) for b in ficha['bloques']]
-        guia=datos.voz(gc,mask,True)
-        fondo=dialogos.fondo(modelo,gc,guia,bloques)
-        del guia
-        registro['base']='MRX + máscara de referencia y control del panorama'
-    registro['fuentes']={b['fuente']:('VOX sin filtro' if '_VOX_' in b['fuente'] else 'MRX diálogo') for b in ficha['bloques'] if b['accion']=='ES'}
+        registro['separacion_gc']={}
+        fondo=modelo.procesar(clave,gc,bloques,True,registro['separacion_gc'])
+        registro['base']=dialogos.MODELOS[dialogos.GC]['nombre']
+    registro['fuentes']={b['fuente']:(dialogos.MODELOS[dialogos.PSX]['nombre']+' · Vocals' if datos.separar_fuente(b['fuente']) else 'VOX sin filtro') for b in ficha['bloques'] if b['accion']=='ES'}
     if extra:return uno.reconstruir(ficha,extra,gc,fondo,don,salida,registro=registro)
     return pcm.reconstruir(ficha,gc,fondo,don,salida,registro=registro)
 
@@ -95,20 +95,17 @@ def montar(paths,demos,local,recetas,modo=None):
         print(f'DEMO y VOX comprobados en CD {cd}.',flush=True)
     indice=digest(recetas/'inventario.json')
     previa=cache_previa(modo,indice)
-    ruta=recetas/'Modelo/mrx.int8.onnx'
-    check(digest(ruta)==dialogos.HUELLA,'Modelo de audio incorrecto.')
-    modelo=dialogos.MRX(ruta)
+    modelo=dialogos.Separador(recetas)
     fragmentos=sesiones(recetas,refs)
     apoyos={}
     @lru_cache(maxsize=2)
     def don(k):
-        x=datos.fuente(k,archivos,meta)
-        if meta[k]['tipo']=='VOX':return x
+        x=datos.para_uvr(k,archivos,meta)
+        if not datos.separar_fuente(k):return x
         check(fragmentos[k],'No hay cortes para '+k)
         print('  Procesando voz castellana',k,flush=True)
-        guia=datos.voz(x,recetas/'Mascaras'/(k+'.msk'),False)
         apoyos[k]={}
-        return dialogos.voz_es(modelo,x,fragmentos[k],guia,apoyos[k])
+        return modelo.procesar(k,x,fragmentos[k],False,apoyos[k])
     personales=demo_dvd2.archivar(demos)
     for d in (1,2):
         check(all(f'DVD{d}_{i}' in refs for i in personales[d]),f'Hay una DEMO personal desconocida en DVD{d}.')
@@ -137,7 +134,7 @@ def montar(paths,demos,local,recetas,modo=None):
                 p=personales[dvd][ident]
                 info.update(accion='personal',archivo=p.relative_to(local).as_posix(),huella=digest(p),origen='Carpeta DEMOS')
             elif digest_ogg!=ref['sha'] or f['modo']=='original':
-                # Se respeta cualquier mezcla inyectada. Nunca se le aplica la máscara del original.
+                # Se respeta cualquier mezcla inyectada. La versión personal se reproduce directamente.
                 p=local/'Revision_DEMO'/'Originales'/disco/(nombre+'.ogg')
                 ps.emit(p,toma.ogg)
                 info.update(accion='inyectada' if digest_ogg!=ref['sha'] else 'nativa',archivo=p.relative_to(local).as_posix(),huella=digest_ogg)
@@ -177,7 +174,7 @@ def montar(paths,demos,local,recetas,modo=None):
     don.cache_clear()
     archivos.clear()
     check(len(plan['escenas'])==179,'Inventario DEMO incompleto')
-    crear_visor(recetas,local,plan)
+    guardar_registro(recetas,local,plan)
     plan['completo']=True
     publicar(manifiesto,plan)
     print(f"DEMO terminadas en {time.monotonic()-inicio:.1f} segundos. Se instalarán después de validar las firmas de cada DVD.",flush=True)

@@ -139,18 +139,17 @@ def resolver(paths, base, raiz, refs, meta):
 
 
 def preparar(paths, base, raiz, previo=None):
-    from mascaras_locales import generar
+    from mascaras_locales import preparar_modelos
     check(base.is_dir() and not raiz.is_relative_to(base), 'La carpeta privada debe estar fuera de las recetas públicas.')
     raiz.mkdir(parents=True, exist_ok=True)
     refs, meta = leer(base / 'originales.json'), leer(base / 'psx.json')
-    for n in ('originales.json', 'psx.json', 'mascaras_sha256.json'):
+    for n in ('originales.json', 'psx.json'):
         shutil.copyfile(base / n, raiz / n)
-    guiones = resolver(paths, base, raiz, refs, meta)
-    informe = generar(paths, raiz, refs, meta, guiones, previo)
-    guardar(raiz / 'verificacion_separacion.json', informe)
-    # La caché depende del contenido, no de la fecha o el número de ficheros reutilizados.
-    entradas = sorted(p for p in raiz.rglob('*') if p.is_file() and p.suffix in ('.csv', '.json', '.msk', '.onnx')
-                      and p.name not in ('inventario.json', 'verificacion_separacion.json', 'mascaras_cache.json'))
+    resolver(paths, base, raiz, refs, meta)
+    preparar_modelos(raiz, previo)
+    entradas = sorted(p for p in raiz.rglob('*') if p.is_file()
+                      and p.suffix in ('.csv', '.json', '.onnx') and p.name != 'inventario.json'
+                      and p.relative_to(raiz).parts[0] != 'UVR_cache')
     guardar(raiz / 'inventario.json', {p.relative_to(raiz).as_posix(): digest(p) for p in entradas})
 
 

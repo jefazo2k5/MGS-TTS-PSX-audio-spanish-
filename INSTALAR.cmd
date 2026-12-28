@@ -1,6 +1,6 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
-title MGS Rebuild PAL 13
+title MGS Rebuild PAL 13 UVR2
 pushd "%~dp0" || exit /b 1
 "%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -STA -ExecutionPolicy Bypass -File "%~dp0Datos\setup.ps1" %*
 set "rc=%errorlevel%"

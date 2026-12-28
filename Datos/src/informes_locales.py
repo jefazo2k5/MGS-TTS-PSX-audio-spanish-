@@ -1,4 +1,4 @@
-"""Informes de montaje para el visor local. Los tiempos en muestras tienen fin excluido."""
+"""Informes de montaje por escena y por palabra. Los tiempos en muestras tienen fin excluido."""
 import csv
 from pathlib import Path
 import re
@@ -174,3 +174,42 @@ def crear(raiz, pares, guiones):
            'texto_GC texto_PSX motivo', sorted(pendientes, key=lambda x: x[:3]))
     _tabla(raiz / 'Montaje_1x.csv', _UNO + ' estado inicio_gc_s fin_gc_s inicio_voz_s '
            'fin_voz_s motivo texto', sorted(montaje, key=lambda x: x[:3]))
+
+
+def guardar_registro(raiz, local, plan):
+    """Conservar las recetas que utiliza la instalación, con los cortes y los niveles."""
+    import json
+    import shutil
+
+    revision = local / 'Revision_DEMO'
+    revision.mkdir(exist_ok=True, parents=True)
+    fijo = plan['modo'] == '1x'
+    for escena in plan['escenas']:
+        if escena['accion'] != 'automatica':
+            continue
+        dvd, clave = 'DVD' + str(escena['dvd']), escena['id']
+        origen = raiz / 'Edicion' / dvd / clave
+        destino = revision / dvd / clave
+        destino.mkdir(exist_ok=True, parents=True)
+        shutil.copyfile(origen / 'Guion_GC.csv', destino / 'Guion_GC.csv')
+        if fijo:
+            origen = raiz / 'Edicion_1x' / dvd / clave
+            archivos = ('Receta_1x.json', 'Palabras_1x.csv', 'Pausas_1x.csv')
+        else:
+            archivos = ('Receta.json', 'Procesos_palabras.csv', 'Tramos.csv', 'Montaje.csv')
+        for nombre in archivos:
+            shutil.copyfile(origen / nombre, destino / nombre)
+        (destino / 'Separacion.json').write_text(
+            json.dumps(escena['separacion'], ensure_ascii=False, indent=2, allow_nan=False), encoding='utf8')
+    tablas = ('Pendientes_1x.csv', 'Montaje_1x.csv') if fijo else ('Pendientes.csv', 'Avisos.csv', 'Ajustes.csv')
+    for nombre in tablas:
+        shutil.copyfile(raiz / nombre, revision / nombre)
+    (revision / 'LEEME.txt').write_text(
+        """Resumen.csv identifica las pistas activadas durante la instalación.
+Separacion.csv identifica el modelo y el dispositivo utilizados.
+Las carpetas de cada DVD guardan los tiempos y los cortes de los montajes automáticos.
+Las parejas de palabras son referencias temporales. Los sufijos _f cuentan muestras por canal a 44.100 Hz.
+Consulta Separacion.json para conocer los niveles y la protección de picos aplicados.
+Los listados de pendientes y ajustes corresponden a las recetas base y excluyen las ediciones personales.
+Estos informes describen la instalación inicial. Las sustituciones posteriores no actualizan estos informes.
+""", encoding='utf-8-sig')

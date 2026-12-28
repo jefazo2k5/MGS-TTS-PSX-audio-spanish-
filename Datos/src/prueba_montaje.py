@@ -13,17 +13,35 @@ def probar_audio():
         pcm=datos.decode(bytes(4096*ch),ch,hz)
         x=datos.crudo(pcm,hz,ch)
         check(x.shape==(n,2) and not x.any(),'FFmpeg no ha decodificado correctamente la prueba de PSX.')
+    # Impulsos a tiempos conocidos. Un retardo aquí movería todos los cortes.
+    for hz, ch, p0, p1 in ((22050,1,600,1200),(33075,2,900,1200)):
+        x = np.zeros((4096,ch), dtype='<i2')
+        x[p0,0] = 16384
+        if ch==2:
+            x[p0+150,1] = -16384
+        y = datos.remuestrear_uvr(x.tobytes(),hz,ch)
+        check(len(y)==(len(x)*44100+hz-1)//hz, 'Duración de PSX incorrecta.')
+        check(list(np.argmax(np.abs(y),axis=0))==[p1,p1 if ch==1 else p1+200],
+              'Cambió la posición de las muestras o el orden de los canales de PSX.')
+    check(all(datos.separar_fuente(f'CD1_VOX_{i:05d}') for i in range(2,21)),
+          'Falta un informe de misión.')
+    check(not any(datos.separar_fuente(k) for k in ('CD1_VOX_00021','CD2_VOX_00002')),
+          'Se ha incluido una voz ajena al informe de misión.')
     t=np.zeros(4096,dtype='f')
     t[9]=1.
     check(np.max(np.abs(datos.fft.irfft(datos.fft.rfft(t))-t))<1e-5,'Error en la prueba de la FFT.')
     import dialogos
     if len(sys.argv)>2:
-        path=Path(sys.argv[2])/'Modelo/mrx.int8.onnx'
-        check(digest(path)==dialogos.HUELLA,'Modelo de audio incorrecto')
-        predictor=dialogos.MRX(path)
-        salida=predictor.pasar(np.zeros(11025,dtype='f'))
-        check(salida.shape==(11025,) and np.isfinite(salida).all(),'Motor MRX no disponible.')
-    print('Prueba de audio superada. ADS, PSX ADPCM, conversión a estéreo y FFT.')
+        for clave, ficha in dialogos.MODELOS.items():
+            modelo = dialogos.Modelo(Path(sys.argv[2])/'Modelo', clave)
+            # Un impulso en cada canal fuerza una inferencia real.
+            prueba = np.zeros((8192,2), dtype=np.float32)
+            prueba[2010,0], prueba[3908,1] = .25, -.25
+            y = modelo.primaria(prueba, denoise=False)
+            check(y.shape == prueba.shape and np.isfinite(y).all(), 'No se pudo ejecutar UVR.')
+            print(ficha['nombre'], modelo.dispositivo, flush=True)
+            del modelo
+    print('Prueba de audio superada. ADPCM, canales, tiempos de PSX y FFT.')
 
 # El catálogo se identifica independientemente de los archivos del instalador.
 FIRMA_RECETAS = '86b0b55a3acc1fa5dc915a75779054e054f8ba818b82d25cab18bfba1e3659a7'

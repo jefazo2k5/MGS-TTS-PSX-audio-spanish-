@@ -1,0 +1,19 @@
+﻿MGS REBUILD PAL 13  ·  WINDOWS X64
+
+1. Extrae todo el ZIP en una ruta corta y abre INSTALAR.cmd.
+2. Selecciona CD 1 y CD 2 de Metal Gear Solid en castellano, DVD 1 y DVD 2
+   de The Twin Snakes PAL GGSPA4 revisión 0 y una carpeta de destino.
+3. Pulsa Instalar. Se descargarán las herramientas, los modelos de audio y
+   el motor. Los guiones y las voces se leen de tus discos en tu equipo.
+4. Abre MGS-Jugabilidad-PSX-13 y ejecuta JUGAR_MIXTO.cmd.
+   Escuchar.html permite revisar las mezclas, las frases y los cortes.
+
+Usa INSTALAR.cmd para el montaje habitual con ajuste de duración.
+INSTALAR_1X.cmd conserva la velocidad del habla y deja más frases sin insertar.
+Si se interrumpe el proceso, abre REANUDAR.cmd y elige su carpeta rb-XXXXXXXX.
+
+Reserva unos 40 GB libres y mantén la conexión durante la instalación.
+Para vídeo XA de PSX usa un BIN de 2352 bytes por sector o su CUE.
+Consulta README.md para conocer los requisitos, el alcance y las limitaciones.
+
+Conserva en privado la carpeta instalada, los informes y la carpeta temporal.

@@ -1,14 +1,32 @@
-# Metal Gear Solid · The Twin Snakes — Rebuild PAL V12
+# Metal Gear Solid · The Twin Snakes — Rebuild PAL 12.1
 
 **Doblaje castellano de PSX · GameCube PAL a 50 Hz · Windows 10 y 11 x64**
 
-[**Descargar el instalador V12 (ZIP)**](https://github.com/jefazo2k5/MGS-TTS-PSX-audio-spanish-/archive/refs/heads/rebuild-pal-v12.zip) · [Código de la V12](https://github.com/jefazo2k5/MGS-TTS-PSX-audio-spanish-/tree/rebuild-pal-v12) · [Guía técnica](https://github.com/jefazo2k5/MGS-TTS-PSX-audio-spanish-/blob/rebuild-pal-v12/GUIA.md) · [Controles](https://github.com/jefazo2k5/MGS-TTS-PSX-audio-spanish-/blob/rebuild-pal-v12/MANDO_MIXTO.md)
+La **12.1** corrige los subtítulos de los vídeos originales de PlayStation. El conversor interpreta `[807C]` como un salto de línea y deja los códigos desconocidos en el registro, fuera de la imagen.
+
+| Tu caso | Descarga | Qué abrir |
+| --- | --- | --- |
+| Ya juegas en la V12 y ves códigos en pantalla | [Reparador de subtítulos (ZIP)](https://github.com/jefazo2k5/MGS-TTS-PSX-audio-spanish-/raw/refs/heads/main/descargas/MGS_Reparar_Subtitulos_PSX_12_1.zip) | `REPARAR_SUBTITULOS.cmd` |
+| Vas a instalar el juego desde cero | [Instalador completo 12.1 (ZIP)](https://github.com/jefazo2k5/MGS-TTS-PSX-audio-spanish-/raw/refs/heads/main/descargas/MGS_Jugabilidad_PSX_PAL_12_1.zip) | `INSTALAR.cmd` |
+
+**Solo necesitas una descarga.** El instalador completo ya incluye la corrección. La carpeta de instalación y la numeración interna del motor siguen siendo las de la V12.
+
+[Guía del reparador](https://github.com/jefazo2k5/MGS-TTS-PSX-audio-spanish-/blob/rebuild-pal-v12/SUBTITULOS.md) · [Código](https://github.com/jefazo2k5/MGS-TTS-PSX-audio-spanish-/tree/rebuild-pal-v12) · [Guía técnica](https://github.com/jefazo2k5/MGS-TTS-PSX-audio-spanish-/blob/rebuild-pal-v12/GUIA.md) · [Controles](https://github.com/jefazo2k5/MGS-TTS-PSX-audio-spanish-/blob/rebuild-pal-v12/MANDO_MIXTO.md) · [Recuperar partidas](#recuperar-partidas-de-otra-build-pal)
+
+## Corregir una instalación existente
+
+1. Cierra el juego, extrae el reparador en una carpeta aparte y ejecuta `REPARAR_SUBTITULOS.cmd`.
+2. Elige el `JUGAR.cmd` de la carpeta donde juegas, junto a `INSTALACION_OK.json`, aunque uses el mando mixto.
+3. Selecciona el BIN o CUE del CD español de PSX que solicite. Si omites un disco, puedes volver a ejecutar el reparador más tarde.
+4. Espera la confirmación y vuelve a jugar con tu lanzador habitual. Puedes continuar la partida que tenías.
+
+Los subtítulos ya están grabados en la imagen. El reparador vuelve a generar solo los MKV que el conversor anterior marcó con códigos pendientes. Verifica la duración, el número de fotogramas y el audio antes de sustituirlos. Deja los originales en `Copia_subtitulos_...` y conserva las partidas. No necesitas los DVD de GameCube ni recompilar el motor.
+
+## Qué incluye Rebuild PAL
 
 Rebuild PAL compila *The Twin Snakes* para PC a partir de tus cuatro discos. Mantiene los escenarios, el motor y las cinemáticas en tiempo real de GameCube e incorpora el doblaje castellano, los subtítulos y reglas de *Metal Gear Solid* de PlayStation. El instalador lee las imágenes originales y genera una instalación independiente de Windows.
 
 **¿Ya tienes una partida?** Puedes [recuperar la tarjeta de memoria de otra build PAL](#recuperar-partidas-de-otra-build-pal). Si ya juegas en la edición 9, 10 u 11 y solo quieres los controles nuevos, usa `ACTUALIZAR_MANDO.cmd`.
-
-## Novedades de la V12
 
 - **Mando mixto.** Conserva los controles de PSX y elige por separado la voltereta al correr, el salto o agarre en barandillas y el disparo en primera persona con SOCOM, M9 o FA-MAS.
 - **Códec y voces de escenario.** Los dos retratos ajustan la boca a las voces castellanas. Se amplían las frases del helipuerto, las huellas en la nieve, el Ninja, Mantis y los guardias. Se mantienen los avisos exclusivos de GameCube que carecen de una toma equivalente y las llamadas a refuerzos.
@@ -19,7 +37,7 @@ Rebuild PAL compila *The Twin Snakes* para PC a partir de tus cuatro discos. Man
 
 **Puedes volver a usar tu memory card de GameCube PAL.** Los dos DVD y los perfiles de mando de esta instalación comparten `Juego\user\saves\GGSPA4_A.raw`.
 
-1. Guarda la partida con Mei Ling en la versión anterior y cierra el juego. Termina la instalación de la V12 y deja ambas versiones cerradas.
+1. Guarda la partida con Mei Ling en la versión anterior y cierra el juego. Termina la instalación de la 12.1 y deja ambas versiones cerradas.
 2. En la instalación anterior, busca `Juego\user\saves\GGSPA4_A.raw`. Si la estructura de carpetas es distinta, busca `GGSPA4_A.raw` por nombre.
 3. Haz una copia de seguridad de la tarjeta antigua y de la nueva si ya existe. **Copiar la tarjeta sustituye todas las partidas del destino. Las dos tarjetas no se fusionan.**
 4. Copia el archivo antiguo, sin cambiarle el nombre, a `MGS-Jugabilidad-PSX-12\Juego\user\saves\`.
@@ -31,7 +49,7 @@ Usa una partida guardada con Mei Ling. Los **estados rápidos** dependen de la c
 
 ### Si solo quieres añadir el mando mixto a la edición 9, 10 u 11
 
-Guarda con Mei Ling, cierra el juego y extrae el ZIP aparte. Ejecuta `ACTUALIZAR_MANDO.cmd` y selecciona el `JUGAR.cmd` de la instalación que utilizas. El asistente compila un motor alternativo con el DVD 1 y los datos existentes. **Tu tarjeta se conserva en su sitio.** Se mantienen las voces y las cinemáticas de esa instalación. Para incorporar todos los cambios de la V12, usa la instalación completa.
+Guarda con Mei Ling, cierra el juego y extrae el ZIP del instalador completo aparte. Ejecuta `ACTUALIZAR_MANDO.cmd` y selecciona el `JUGAR.cmd` de la instalación que utilizas. El asistente compila un motor alternativo con el DVD 1 y los datos existentes. **Tu tarjeta se conserva en su sitio.** Se mantienen las voces y las cinemáticas de esa instalación. Para incorporar todos los cambios de la 12.1, usa la instalación completa.
 
 ### Instalación completa con los cuatro discos
 
@@ -48,7 +66,7 @@ Para conservar los vídeos y el audio XA de PSX, selecciona el BIN de modo 2 con
 
 > **Recomendación de jefazo2k5.** Puedes aplicar primero el parche independiente **V2** a una copia del DVD 1 PAL y usarla al instalar. Es opcional. También puedes usar los dos DVD originales. Guarda siempre las imágenes limpias.
 
-1. Descarga el ZIP de la V12 desde el enlace superior y extráelo en una carpeta corta, por ejemplo `E:\MGS_instalador`. El ZIP de la rama `main` solo contiene esta presentación.
+1. Extrae el ZIP del instalador completo en una carpeta corta, por ejemplo `E:\MGS_instalador`.
 2. Abre `INSTALAR.cmd` y selecciona los cuatro discos en el orden de la tabla. Elige cómo quieres abrir las puertas y si quieres comprobar el entrenamiento VR.
 3. Si llevas voces modificadas, elige **Sí** para conservarlas. Con ambos DVD originales, **No** permite intentar hasta 28 sustituciones adicionales por DVD.
 4. Escoge un destino aparte, por ejemplo `E:\MGS`. Evita la Ñ y las tildes en la ruta de compilación. El asistente necesita Internet y varios GB libres para descargar el motor y las herramientas que falten.
@@ -85,7 +103,7 @@ El importador completa con silencio las mezclas cortas. Si una mezcla supera la 
 
 ## Estado y créditos
 
-**V12 en pruebas.** Queda por validar la campaña completa en Windows, la carga de partidas de distintas builds, el cambio de DVD y los dos finales. Algunas voces siguen en inglés y parte de la lógica y los combates siguen las reglas de GameCube. [Cambios detallados](https://github.com/jefazo2k5/MGS-TTS-PSX-audio-spanish-/blob/rebuild-pal-v12/LEEME.md) · [Pruebas realizadas](https://github.com/jefazo2k5/MGS-TTS-PSX-audio-spanish-/blob/rebuild-pal-v12/PRUEBAS.md) · [Versión pública anterior](https://github.com/jefazo2k5/MGS-TTS-PSX-audio-spanish-/tree/5c84a186835e005429a171879c72d4dc44c9b758).
+**12.1 en pruebas.** El reparador se ha probado con vídeos simulados. Falta comprobarlo con los discos completos en Windows. También queda por validar la campaña completa en Windows, la carga de partidas de distintas builds, el cambio de DVD y los dos finales. Algunas voces siguen en inglés y parte de la lógica y los combates siguen las reglas de GameCube. [Cambios detallados](https://github.com/jefazo2k5/MGS-TTS-PSX-audio-spanish-/blob/rebuild-pal-v12/LEEME.md) · [Pruebas realizadas](https://github.com/jefazo2k5/MGS-TTS-PSX-audio-spanish-/blob/rebuild-pal-v12/PRUEBAS.md) · [V12 anterior a la corrección](https://github.com/jefazo2k5/MGS-TTS-PSX-audio-spanish-/archive/3de282a7ef41820f5658d691f6f00f5a46969d4f.zip).
 
 - **rengardev** · autor de [Twin Snakes Recomp v1.1.3](https://github.com/gminustwo/mgs-snakes/tree/v1.1.3). [Licencia MIT del motor](https://github.com/jefazo2k5/MGS-TTS-PSX-audio-spanish-/blob/rebuild-pal-v12/THIRD_PARTY.md).
 - **jefazo2k5** · adaptación PAL, conversión de guiones, integración del doblaje castellano y cinemáticas personalizadas.

@@ -76,7 +76,18 @@ class Conversion(unittest.TestCase):
         self.assertEqual(linea['texto'],'¿Hola?\nEspañol.')
         self.assertEqual((linea['inicio_ms'],linea['fin_ms']),(220,780))
         with self.assertRaises(ValueError):v.subtitulos(texto()[:-1])
-        self.assertEqual(v.convertir_texto(b'\x1f\x99'),('[1F99]',['1F99']))
+        self.assertEqual(v.convertir_texto(b'\x1f\x99'),('',['1F99']))
+    def test_control(self):
+        conv=v.convertir_texto
+        self.assertEqual(conv(b'Una\x80 camara\x80|de seguridad'),('Una camara\nde seguridad',[]))
+        self.assertEqual(conv(b'Acceso\x80\x02\x0c2 OK'),('Acceso OK',['8002']))
+        self.assertEqual(conv(b'B\x80\x0c\x803 1950'),('B 1950',[]))
+        self.assertEqual(conv(b'Nivel 1#N\x80Nieve | Torre'),('Nivel 1\nNieve\nTorre',[]))
+        self.assertEqual(conv(b'\x1fB\x1f\x05\x1f\x17\x1f\x13\x1f\x08\x1f\x18!'),('¡Ññíáó!',[]))
+        self.assertEqual(conv(b'\x80"140.85\x80"\x80#\x80N80020C'),('"140.85"\n80020C',[]))
+        self.assertEqual(conv(b'ABC\x1f\x99DEF\x80'),('ABCDEF',['1F99','80']))
+        self.assertEqual(conv(b'\x0cX #3'),('X #3',['0C']))
+        self.assertEqual(conv(b'\x1fJ\x80|\x1fAQu\x1f\x0f?'),('…\n¿Qué?',[]))
     def test_iso_2048(self):
         self.bin.write_bytes(b''.join(sec[24:2072] for sec in disco()))
         r=v.preparar(self.bin,1,self.out)

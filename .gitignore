@@ -21,6 +21,7 @@
 !/PUBLIC_FILES.json
 !/README.md
 !/REANUDAR.cmd
+!/REPARAR_SUBTITULOS.cmd
 !/Revision_11/Bancos_STAGE.csv
 !/Revision_11/Castellano_por_revisar.csv
 !/Revision_11/Cruce_VOX.csv
@@ -29,6 +30,7 @@
 !/Revision_11/LEEME.md
 !/Revision_11/Ninja_REL.csv
 !/Revision_11/Snake_y_Johnny.csv
+!/SUBTITULOS.md
 !/THIRD_PARTY.md
 !/VOCES_10.csv
 !/VOCES_11.csv
@@ -131,6 +133,7 @@
 !/conversion/reglas/reglas.py
 !/conversion/reglas/traducir.py
 !/conversion/rel.py
+!/conversion/reparar_subtitulos.py
 !/conversion/resistencia/__init__.py
 !/conversion/resistencia/parchear.py
 !/conversion/resistencia/pruebas/motor.py
@@ -184,6 +187,7 @@
 !/conversion/zonas/pruebas.py
 !/conversion/zonas/rejilla.py
 !/empaquetar.py
+!/reparar_subtitulos.ps1
 !/setup.ps1
 !/src/CATALOGO_DEMO.json
 !/src/PSX/extractor.py

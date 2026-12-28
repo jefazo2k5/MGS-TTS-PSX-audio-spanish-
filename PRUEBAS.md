@@ -1,3 +1,9 @@
+# Comprobaciones de los subtítulos de la revisión 12.1
+
+- Se analizaron 1.002 rótulos de 48 bloques del DEMO.DAT del CD 2 español. Los 345 marcadores 807C pasaron a ser saltos de línea. El resto de los textos y los tiempos coincidieron. Esta muestra de codificación no incluye las películas completas de ZMOVIE.STR.
+- Con `python -B conversion/videos/probar.py` se comprueban los controles del texto y la conversión de imágenes de prueba de ambos CD. Se probaron también dos vídeos con las marcas antiguas. Los 120 fotogramas reparados coincidieron con los de referencia con saltos válidos y la huella del audio quedó intacta.
+- El reparador se probó en Linux con una instalación simulada. Se ensayaron la selección del CD equivocado, el rechazo de un vídeo modificado, el respaldo, la repetición sin cambios y la reversión tras un error de escritura. Falta ejecutar el lanzador en Windows y comprobar los vídeos reales del jugador.
+
 # Verificación del paquete
 
 ## Edición 12 · Mando mixto

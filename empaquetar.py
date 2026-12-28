@@ -14,7 +14,7 @@ for name,expected in items.items():
 checked['PUBLIC_FILES.json']=(root/'PUBLIC_FILES.json').read_bytes()
 print(len(checked),'archivos de distribución verificados')
 if '--check' not in sys.argv:
- out=root.parent/'MGS_Jugabilidad_PSX_PAL_12.zip'
+ out=root.parent/'MGS_Jugabilidad_PSX_PAL_12_1.zip'
  with zipfile.ZipFile(out,'x',zipfile.ZIP_DEFLATED,compresslevel=9) as z:
-  for name,data in checked.items():z.writestr('MGS_Jugabilidad_PSX_PAL_12/'+name,data)
+  for name,data in checked.items():z.writestr('MGS_Jugabilidad_PSX_PAL_12_1/'+name,data)
  print(out)

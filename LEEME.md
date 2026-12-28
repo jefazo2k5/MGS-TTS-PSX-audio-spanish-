@@ -1,3 +1,7 @@
+# Actualización 12.1 · Subtítulos de vídeos de PSX
+
+La instalación completa ya interpreta los saltos de línea de PSX. Si ya juegas en la V12, ejecuta `REPARAR_SUBTITULOS.cmd` desde esta carpeta. Consulta la [guía del reparador](SUBTITULOS.md).
+
 # MGS · Jugabilidad de PSX en GameCube PAL · Edición 12
 
 Este instalador construye una versión de prueba para PC con Twin Snakes Recomp v1.1.3 PAL a 50 Hz con tus cuatro discos. Incluye la conversión de historia, las voces, el vídeo y las nuevas reglas jugables. Es independiente de tus instalaciones anteriores. El motor y las DEMO en tiempo real siguen siendo de GameCube. La campaña completa sigue sin verificar y conserva reglas PAL.
@@ -11,7 +15,7 @@ Al terminar usa **JUGAR_MIXTO.cmd** para habilitar la voltereta, el salto y agar
 
 ## Instalación nueva
 
-En Windows x64, extrae el ZIP, abre `INSTALAR.cmd` y elige los dos CD españoles de PSX y los dos DVD PAL de GameCube. Para ver los vídeos de PSX se necesitan las pistas BIN de modo 2 con 2.352 bytes por sector, directamente o con su CUE. Puedes poner tus mezclas de las cinemáticas en `DEMOS` antes de instalar. Al terminar, inicia una partida nueva con `MGS-Jugabilidad-PSX-12/JUGAR_MIXTO.cmd`. Más abajo están los requisitos y las opciones de la instalación.
+En Windows x64, extrae el ZIP, abre `INSTALAR.cmd` y elige los dos CD españoles de PSX y los dos DVD PAL de GameCube. Para ver los vídeos de PSX se necesitan las pistas BIN de modo 2 con 2.352 bytes por sector, directamente o con su CUE. Puedes poner tus mezclas de las cinemáticas en `DEMOS` antes de instalar. Al terminar, abre `MGS-Jugabilidad-PSX-12/JUGAR_MIXTO.cmd`. Puedes [recuperar una partida anterior](README.md#recuperar-partidas-de-otra-build-pal) o empezar desde el muelle. Más abajo están los requisitos y las opciones de la instalación.
 
 Se han probado guiones de ambos discos y funciones recompiladas en Linux con memoria y dispositivos simulados. Falta jugar la campaña en Windows. Las pruebas y las limitaciones se detallan en `PRUEBAS.md`.
 
@@ -186,7 +190,7 @@ Se tratan aparte cuatro llamadas. El helipuerto distingue si tienes entrenamient
 2. Ejecuta `INSTALAR.cmd`. Elige primero CD 1 y CD 2 de PSX en castellano, SLES-01734 y SLES-11734. Para conservar vídeos, voces XA y subtítulos, selecciona las pistas BIN de modo 2 con 2352 bytes por sector o sus CUE. Una ISO de PSX de 2048 permite leer el guion pero pierde datos de vídeo.
 3. Selecciona DVD 1 y DVD 2 de GameCube PAL, GGSPA4 revisión 0 en ISO o GCM. Se comprueba la revisión de los archivos principales. Elige **Sí** para exigir que lleves la tarjeta equipada en las puertas adaptadas o **No** para abrirlas como en GameCube. La opción de conservar pistas STREAM modificadas protege las mezclas que ya tenga tu imagen. Cuando pregunte por el entrenamiento VR, elige **No** para una partida normal. Elige **Sí** para seleccionar una tarjeta PSX de 128 KiB en formato MCR o MCD. Se lee localmente sin modificarla.
 4. Escoge una carpeta de destino fuera del paquete y de las instalaciones anteriores. El instalador solo crea `MGS-Jugabilidad-PSX-12` si la carpeta está libre. Necesita conexión para descargar el código de la recompilación y las herramientas que falten. Te pide permiso antes de hacerlo. La compilación se realiza en tu PC.
-5. En la carpeta instalada consulta `RESULTADO.txt` y ejecuta `JUGAR_MIXTO.cmd`. Conserva las imágenes de los DVD en sus rutas. Empieza una partida nueva para que se ejecuten los eventos iniciales. Los guardados son independientes.
+5. En la carpeta instalada consulta `RESULTADO.txt` y ejecuta `JUGAR_MIXTO.cmd`. Conserva las imágenes de los DVD en sus rutas. Si quieres ver los eventos iniciales, empieza una partida nueva. También puedes continuar desde tu tarjeta anterior.
 
 El paquete requiere CMake 3.25 o posterior y utiliza el perfil de CPU x86-64-v3 del motor. Para procesadores x64 anteriores, puedes ejecutar `set MGS_PSX_CPU=compatible` desde CMD en la carpeta del instalador antes de `INSTALAR.cmd`. Este perfil de compilación alternativo no se ha probado en Windows.
 

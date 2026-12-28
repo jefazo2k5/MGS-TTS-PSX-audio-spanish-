@@ -1,6 +1,6 @@
-# Guía técnica de Rebuild PAL V12
+# Guía técnica de Rebuild PAL 12.1
 
-[Instalación y partidas](README.md) · [Cambios por zona](LEEME.md) · [Mando mixto](MANDO_MIXTO.md) · [Pruebas](PRUEBAS.md)
+[Instalación y partidas](README.md) · [Reparar subtítulos](SUBTITULOS.md) · [Cambios por zona](LEEME.md) · [Mando mixto](MANDO_MIXTO.md) · [Pruebas](PRUEBAS.md)
 
 ## Antes de compilar
 
@@ -41,6 +41,7 @@ Desde la carpeta del código, con Python y FFmpeg disponibles, puedes ejecutar e
 
 ```bat
 python -B empaquetar.py --check
+python -B conversion/videos/probar.py
 python -B src/tests_local.py
 python -B src/prueba_labios.py
 python -B src/prueba_registro.py

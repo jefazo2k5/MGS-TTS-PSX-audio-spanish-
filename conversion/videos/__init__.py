@@ -5,8 +5,9 @@ import hashlib, json, re, shutil, struct, subprocess, tempfile
 from fractions import Fraction
 
 SYNC=b'\0'+b'\xff'*10+b'\0'
-# Códigos españoles observados en el RADIO.DAT y en los guiones aportados.
-LETRAS={0x08:'á',0x0f:'é',0x13:'í',0x17:'ñ',0x18:'ó',0x1d:'ú',0x20:'ü',0x41:'¿',0x42:'¡',0x4a:'…'}
+# Castellano de PSX. Marcadores técnicos al informe, nunca al SRT.
+LETRAS={i:bytes([i+0x7f]).decode('mac_roman') for i in range(3,0x7f) if i not in (0x4b,0x71)}
+LETRAS[0x4b]=' '
 SERIE=('SLES01734','SLES11734')
 
 def exigir(ok,msg):
@@ -19,23 +20,47 @@ def hash_archivo(p):
     return h.hexdigest()
 
 def convertir_texto(b):
-    pos=0;frase=[];otros=set()
+    """Lee glifos y órdenes de la pista española sin filtrar números del diálogo."""
+    frase=[];otros=set()
+    # La misma letra ASCII se puede codificar como XX o 80 XX. Los bits
+    # altos adicionales indican restricciones de partición de línea.
+    def ascii_en(pos):
+        if pos>=len(b):return None,pos
+        v=b[pos]
+        if v<128:return v,pos+1
+        if v in (0x80,0xa0,0xc0,0xe0) and pos+1<len(b) and b[pos+1]<128:
+            return b[pos+1],pos+2
+        return None,min(pos+2,len(b))
+    pos=0
     while pos<len(b):
-        v=b[pos];pos+=1
-        if v==0x1f and pos<len(b):
-            tag=b[pos];pos+=1
-            if tag in LETRAS:frase.append(LETRAS[tag]);continue
-            otros.add(f'1F{tag:02X}');frase.append(f'[1F{tag:02X}]')
-        elif v==0x80 and pos<len(b):
-            tag=b[pos];pos+=1
-            if tag==0x23 and b[pos:pos+2]==b'\x80N':frase.append('\n');pos+=2
-            elif tag in (0x4e,0x7b):frase.append('\n')
-            elif tag==0x22:frase.append('"')
-            else:otros.add(f'80{tag:02X}');frase.append(f'[80{tag:02X}]')
-        elif v in (10,13):frase.append('\n')
-        elif 32<=v<127:frase.append(chr(v))
-        else:otros.add(f'{v:02X}');frase.append(f'[{v:02X}]')
-    return re.sub(r'\n+',r'\n',''.join(frase)).strip(),sorted(otros)
+        previo=pos
+        v,pos=ascii_en(pos)
+        if v==0x1f:
+            if pos<len(b):
+                tag=b[pos];pos+=1
+                if tag in LETRAS:
+                    frase.append(LETRAS[tag]);continue
+        elif v==0x23:
+            orden,fin=ascii_en(pos)
+            if orden in (ord('N'),ord('S'),ord('W')):
+                pos=fin
+                if orden!=ord('W'):frase.append('\n' if orden==ord('N') else ' ')
+                continue
+            if pos==previo+1:
+                frase.append('#');continue
+        elif v in (10,13,0x7c) or (v==0x7b and pos>previo+1):
+            frase.append('\n');continue
+        elif v==9:
+            frase.append(' ');continue
+        elif v==0x0c:
+            # Cambio de color. Si el argumento falta, conservar el texto siguiente.
+            color,fin=ascii_en(pos)
+            if color is not None and 48<=color<=57:
+                pos=fin;continue
+        elif v is not None and 32<=v<127:
+            frase.append(chr(v));continue
+        otros.add(b[previo:pos].hex().upper())
+    return re.sub(r'(?:[ \t]*\n[ \t]*)+', '\n', ''.join(frase)).strip(),sorted(otros)
 
 def reloj(t):
     # Primer VBlank PAL cuyo floor(63 * VBlank / 128) alcanza t.
@@ -184,9 +209,9 @@ def codificar(tmp,info,filas):
     exigir(frames==info['fotogramas'] and pcm==2*info['canales']*info['muestras'],'La salida perdió fotogramas o muestras')
     exigir(abs(float(out['format']['duration'])*1000-info['duracion_ms'])<=2,'Duración final incoherente')
     run(['ffmpeg','-hide_banner','-nostdin','-v','error','-xerror','-i','salida.mkv','-map','0:v:0','-map','0:a:0','-f','null','-'],tmp)
-    info.update(sha256=hash_archivo(tmp/'salida.mkv'),texto_integrado=bool(filas))
+    info.update(sha256=hash_archivo(tmp/'salida.mkv'),texto_integrado=bool(filas),revision_subtitulos=2)
 
-def preparar(cd,numero,destino,src=None):
+def preparar(cd,numero,destino,src=None,*,solo=None):
     """Genera destino/CDn/ID.mkv e index.json en un directorio nuevo. Error de cine → GC."""
     from cd_psx import _lector,RC3
     exigir(numero in (1,2),'Número de CD incorrecto')
@@ -215,6 +240,7 @@ def preparar(cd,numero,destino,src=None):
                 res['entradas']=len(entradas)
                 for ent in entradas:
                     key=ent[0]
+                    if solo is not None and key not in solo:continue
                     try:
                         with tempfile.TemporaryDirectory(dir=td) as carpeta:
                             tmp=Path(carpeta).resolve()
@@ -223,7 +249,7 @@ def preparar(cd,numero,destino,src=None):
                             info['ruta']=f'CD{numero}/{key}.mkv'
                             (tmp/'salida.mkv').rename(target/(key+'.mkv'))
                             res['clips'].append(info)
-                            if info['codigos_sin_resolver']:res['avisos'].append(key+' · Caracteres sin descifrar en el texto.')
+                            if info['codigos_sin_resolver']:res['avisos'].append(key+' · Códigos omitidos en pantalla. Consulta index.json.')
                             print(f"CD {numero} · {key} · {info['fotogramas']} imágenes · {info['subtitulos']} subtítulos",flush=True)
                     except (ValueError,OSError,struct.error,subprocess.SubprocessError,KeyError,IndexError) as error:
                         res['avisos'].append(key+' · '+str(error))

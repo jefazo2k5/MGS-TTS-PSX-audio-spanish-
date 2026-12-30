@@ -1,10 +1,20 @@
 from material import *
 from resultado import resumen
 from motor_pal import comprobar as comprobar_motor
+from port_s25 import VERSION, COMMIT
+def comprobar_binario(exe):
+ # El motor oficial también tiene cabecera PE. Verificar la marca de los hooks.
+ import mmap
+ with exe.open('rb') as f:
+  check(f.read(2)==b'MZ','Ejecutable incorrecto')
+  with mmap.mmap(f.fileno(),0,access=mmap.ACCESS_READ) as image:
+   check(image.find(b'REBUILD_PAL_13 v1.2.0 VOX=%u DEMO=%u RADIO=%u')>=0,
+         'El ejecutable carece de la integración castellana de Recomp 1.2.0')
+
 def audit(dest,build):
  game=dest/'Juego';user=game/'user'
- for name in ['mgs_snakes.exe','SDL3.dll']:
-  with (game/name).open('rb') as f:check(f.read(2)==b'MZ','Binario incorrecto '+name)
+ comprobar_binario(game/'mgs_snakes.exe')
+ with (game/'SDL3.dll').open('rb') as f:check(f.read(2)==b'MZ','Binario incorrecto SDL3.dll')
  from jugabilidad import verificar
  motor=comprobar_motor(build/'gen/GGSPA4')
  motor['adaptaciones']=verificar(build/'gen/GGSPA4')
@@ -100,6 +110,6 @@ def audit(dest,build):
  agacharse='7F3C7000' in motor['entradas']
  evasion='7F21600C' in motor['entradas']
  pendientes=resumen(dest,agacharse,evasion)
- ps.jwrite(dest/'INSTALACION_OK.json',dict(estado='COMPILADO_SIN_PRUEBA_EN_PARTIDA',edicion=13,game_over_por_dvd=finales,demo_automatica=verificacion_demo,pal_hz=50,labios=labios,entradas_comprobadas=len(motor['entradas']),retornos_comprobados=len(motor['retornos']),consulta_agacharse=agacharse,ajuste_evasion=evasion,llamadas_pendientes=pendientes,referencias_radio=len(programas),intervenciones_con_acceso_secundario=pendientes_rama,acceso_secundario_torre_confirmado=torres[0]["activacion_confirmada"],videos_psx=len(info['activos']),codec_base=987,wav_base=952,pausas_psx=2,discovery=bool(vr.get("instalada")),streams_revisados=len(plan),streams_instalados=sum(r[1] for r in rows),acciones=counts,exe=discs.digest(game/'mgs_snakes.exe')))
+ ps.jwrite(dest/'INSTALACION_OK.json',dict(estado='COMPILADO_SIN_PRUEBA_EN_PARTIDA',edicion=13,recomp=VERSION,commit=COMMIT,game_over_por_dvd=finales,demo_automatica=verificacion_demo,pal_hz=50,labios=labios,entradas_comprobadas=len(motor['entradas']),retornos_comprobados=len(motor['retornos']),consulta_agacharse=agacharse,ajuste_evasion=evasion,llamadas_pendientes=pendientes,referencias_radio=len(programas),intervenciones_con_acceso_secundario=pendientes_rama,acceso_secundario_torre_confirmado=torres[0]["activacion_confirmada"],videos_psx=len(info['activos']),codec_base=987,wav_base=952,pausas_psx=2,discovery=bool(vr.get("instalada")),streams_revisados=len(plan),streams_instalados=sum(r[1] for r in rows),acciones=counts,exe=discs.digest(game/'mgs_snakes.exe')))
  (dest/'python.txt').write_text(sys.executable,encoding='utf8')
 if __name__=='__main__':audit(*map(Path,sys.argv[1:]))

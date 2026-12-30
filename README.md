@@ -1,4 +1,10 @@
-# Metal Gear Solid · The Twin Snakes — Rebuild PAL 13 UVR2 + Colas + GO
+# Metal Gear Solid · The Twin Snakes — Rebuild PAL 13 para Recomp 1.2.0
+
+**RC1 para pruebas en Windows x64.** Instala en una carpeta nueva. Conserva tu instalación anterior, las DEMO, las texturas y las partidas. Esta edición genera un motor con el mezclador castellano integrado. Si sustituyes el ejecutable por el oficial, las llamadas pueden quedar en silencio porque Rebuild utiliza VOX para los tiempos y reproduce las voces desde los WAV locales.
+
+Los lanzadores comprueban la huella del motor que generó esta instalación. Si aparece un aviso, recupera la copia completa que funcionaba o genera otra en un destino separado. Puedes copiar tus mezclas personales a `Datos/DEMOS/DVD1` y `Datos/DEMOS/DVD2` antes de instalar. Las texturas de la instalación anterior permanecen en su sitio. Esta edición no importa automáticamente los archivos privados ni las partidas.
+
+Si falla el audio, comprueba los mods `SpanishCodec_ES`, `RebuildNarrativa` y `Speech_PSX_ES`. Reinicia tras cambiar su estado. Usa `JUGAR_CON_REGISTRO.cmd` y consulta `Registro/<sesión>/PARTIDA.txt`. El informe distingue la detección del motor, la activación del mezclador y los errores de WAV. Los estados rápidos de otras compilaciones son incompatibles. Usa la tarjeta de memoria para continuar.
 
 **Edición de prueba con Game Over en castellano y finales de frase mejorados.** El instalador crea su propia carpeta. Utiliza un destino nuevo, abre `INSTALAR.cmd` y elige las cuatro imágenes. Las DEMO personales y las mezclas que ya vienen inyectadas tienen prioridad y se conservan. Para escuchar el nuevo montaje automático usa los DVD originales y deja vacía la carpeta de pistas personales.
 
@@ -8,7 +14,7 @@ Rebuild PAL usa tus dos CD de *Metal Gear Solid* y tus dos DVD de *The Twin Snak
 
 **Abre `INSTALAR.cmd`, selecciona los dos CD, los dos DVD y la carpeta de destino y pulsa Instalar.** El programa descarga el modelo **UVR MDX-Net Inst HQ 5**, extrae los textos de tus discos y genera el audio de las cinemáticas. Aplica los cortes y ajusta la duración de las voces sin cambiar el tono. Después integra el códec y compila el juego en tu equipo.
 
-Cuando termine, abre **`MGS-Jugabilidad-PSX-13-UVR2-Colas-GO/JUGAR_MIXTO.cmd`** en la carpeta de destino. No necesitas instalar la interfaz de Ultimate Vocal Remover.
+Cuando termine, abre **`MGS-Jugabilidad-PSX-13-UVR2-Colas-GO-R120/JUGAR_MIXTO.cmd`** en la carpeta de destino. No necesitas instalar la interfaz de Ultimate Vocal Remover.
 
 ## 1. Selecciona los cuatro discos y el destino
 
@@ -20,7 +26,7 @@ Extrae todo el ZIP en una ruta corta antes de ejecutar el instalador. Usa las im
 | CD 2 | PSX en castellano, SLES-11734 · BIN, CUE o ISO | Las voces, textos y guiones de la segunda parte y otros 1.022 rótulos de referencia. |
 | DVD 1 | GameCube PAL GGSPA4, revisión 0 · ISO o GCM sin comprimir | Los recursos comunes del juego, el códec de destino y 98 pistas de cinemáticas con 1.851 rótulos. |
 | DVD 2 | GameCube PAL GGSPA4, revisión 0 · ISO o GCM sin comprimir | Los escenarios y eventos del segundo disco y 81 pistas de cinemáticas con 1.540 rótulos. |
-| Destino | Una carpeta con espacio y permisos de escritura | Dentro se crea `MGS-Jugabilidad-PSX-13-UVR2-Colas-GO`. Si ya existe, elige otro destino para conservar la instalación anterior. |
+| Destino | Una carpeta con espacio y permisos de escritura | Dentro se crea `MGS-Jugabilidad-PSX-13-UVR2-Colas-GO-R120`. Si ya existe, elige otro destino para conservar la instalación anterior. |
 
 Para recuperar los vídeos y el audio XA de PSX, elige un BIN de modo 2 con sectores de 2.352 bytes o el CUE que apunta a ese BIN. Una ISO de 2.048 bytes por sector omite esos datos. Conserva las imágenes de GameCube en sus rutas para jugar.
 
@@ -110,7 +116,7 @@ Las parejas se generan en `Juego/user/mods/GameOver_PSX_ES`. Para recuperar solo
 
 ## 5. Jugar y revisar el resultado
 
-Abre **JUGAR_MIXTO.cmd** dentro de `MGS-Jugabilidad-PSX-13-UVR2-Colas-GO` para usar los controles de PSX con voltereta, barandillas y disparo en primera persona. Con **OPCIONES_MANDO.cmd** puedes configurar las tres acciones por separado. **JUGAR.cmd** abre el perfil clásico de PSX y **MANDO_PAL.cmd** permite usar el mando de GameCube. Consulta la [guía de controles](Datos/CONTROLES.md#controles).
+Abre **JUGAR_MIXTO.cmd** dentro de `MGS-Jugabilidad-PSX-13-UVR2-Colas-GO-R120` para usar los controles de PSX con voltereta, barandillas y disparo en primera persona. Con **OPCIONES_MANDO.cmd** puedes configurar las tres acciones por separado. **JUGAR.cmd** abre el perfil clásico de PSX y **MANDO_PAL.cmd** permite usar el mando de GameCube. Consulta la [guía de controles](Datos/CONTROLES.md#controles).
 
 | Archivo de la instalación | Qué puedes comprobar |
 | --- | --- |
@@ -138,7 +144,7 @@ Guarda con Mei Ling en la instalación anterior y cierra ambas versiones. Haz un
 
 WinGet intenta instalar las herramientas que falten, entre ellas Python x64, Git, CMake, Ninja, LLVM, FFmpeg y Visual Studio Build Tools con C++. Windows puede pedir permisos de administrador o un reinicio. Si falta WinGet, se intenta prepararlo mediante NuGet y PSGallery. El proceso utiliza Python 3.11 a 3.13 y un entorno de audio aislado con NumPy 2.3.5, SciPy 1.17.0 y ONNX Runtime 1.22.0. El separador intenta usar DirectML y recurre a la CPU si falla. Puedes forzar el uso de CPU con `set MGS_UVR_CPU=1` antes de abrir el instalador desde la misma ventana de CMD.
 
-El instalador obtiene [Twin Snakes Recomp v1.1.3](https://github.com/gminustwo/mgs-snakes/tree/v1.1.3) y comprueba la revisión `f8279fa0a6cd63f96a14bbb3ed01b22270a5ba48`. Consulta los [créditos y licencia del motor](Datos/THIRD_PARTY.md) y la [procedencia y condiciones del modelo](Datos/MODELOS.md).
+El instalador obtiene [Twin Snakes Recomp v1.2.0](https://github.com/gminustwo/mgs-snakes/tree/v1.2.0) y comprueba la revisión `678b5e8f3d6802413824b8d64e9f2c38cbfc98d8`. Consulta los [créditos y licencia del motor](Datos/THIRD_PARTY.md) y la [procedencia y condiciones del modelo](Datos/MODELOS.md).
 
 ## Qué contiene la distribución
 
@@ -148,7 +154,9 @@ Para verificar el paquete limpio, ejecuta `python -B empaquetar.py --check` en l
 
 ## Alcance de las pruebas y créditos
 
-Se han verificado la decodificación de las 170 tomas de PSX y los cortes de las 179 pistas en ambos modos. En CPU se han procesado cuatro escenas completas, entre ellas la introducción y el informe «Misión», con material de ambos DVD. Quedan pendientes la instalación completa en Windows, la ejecución con DirectML, la revisión de oído del resto de escenas y la comprobación en partida de la sincronía, el cambio de DVD y las variantes del códec.
+En esta RC se ha ejecutado el generador 1.2.0 con DOL y REL PAL. Se verificaron 31 entradas y 34 retornos sobre 96 fuentes. En Linux se probaron por separado la tabla de funciones, el montaje de archivos con DVD simulados y el mezclador con los 952 WAV de las 987 entradas base. Quedan pendientes la compilación completa de Windows, la escucha en partida, las cámaras y el cambio físico de disco. Para comprobar un árbol limpio del motor sin modificarlo usa `python -B Datos/src/prueba_recomp120.py RUTA_DEL_MOTOR`.
+
+En pruebas anteriores de Rebuild PAL 13 se han verificado la decodificación de las 170 tomas de PSX y los cortes de las 179 pistas en ambos modos. En CPU se han procesado cuatro escenas completas, entre ellas la introducción y el informe «Misión», con material de ambos DVD. Quedan pendientes la instalación completa en Windows, la ejecución con DirectML, la revisión de oído del resto de escenas y la comprobación en partida de la sincronía, el cambio de DVD y las variantes del códec.
 
 - **rengardev** · autor de Twin Snakes Recomp.
 - **jefazo2k5** · adaptación PAL, conversión de los guiones, integración del doblaje castellano y montaje de las cinemáticas.

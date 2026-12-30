@@ -2,8 +2,7 @@
 from __future__ import annotations
 
 STATE = 'src/runtime/savestate.cpp'
-STATE_BLOB = '57fa2263792b832e1b88a14ceba5a83902f2a894'
-MAIN = 'src/runtime/main.cpp'
+BOOT = 'src/runtime/boot.cpp'
 MODS = 'src/runtime/file_mods.cpp'
 
 # La huella comprueba la disposición y el origen de las sustituciones. La marca
@@ -131,7 +130,22 @@ def mods(data, once):
     // each disc file the first mod (by name) has'''),
         ('ec ? ec.message().c_str() : "too big");\n                continue;',
          'ec ? ec.message().c_str() : "too big");\n                return false;'),
-        ('    std::string per;', '''    o.key = keyPal(o, rawFst);
+        ('    std::string per;', '''    // Never combine a clock-only VOX with a different mod's codec or stage.
+    for (size_t k = 0; k < s_mods.size(); ++k) {
+        const auto& mod = s_mods[k];
+        if (!mod.mounted) continue;
+        const auto owns = [&](const char* path) {
+            const auto it = o.byPath.find(path);
+            return it != o.byPath.end() && o.files[it->second].mod == int(k) &&
+                   o.files[it->second].size != 0;
+        };
+        if ((lower(mod.name) == "spanishcodec_es" && (!owns("shared/codec.dat") || !owns("shared/vox.dat"))) ||
+            (lower(mod.name) == "rebuildnarrativa" && !owns("stage.dat"))) {
+            logf("mods", "Rebuild PAL: missing, empty or conflicting files in %s", mod.name.c_str());
+            return false;
+        }
+    }
+    o.key = keyPal(o, rawFst);
     if (!o.key || (expected && expected != o.key)) return false;
     std::string per;'''),
         ('    s_replacing = perMod;', '    s_replacing = perMod;\n    o.built = true;\n    return true;'),
@@ -144,7 +158,7 @@ def mods(data, once):
     return data
 
 
-def main(data, once):
+def arranque(data, once):
     data = once(data, 'bool discOpen(const std::string& path) {', INICIO)
     data = once(data, '''    const bool ok = img->size() > 0x440;
     std::lock_guard lk(s_imageMutex);
@@ -170,7 +184,7 @@ bool insertPal(int, u64);
 namespace filemods { u64 mountedKeyPal(int); }
 }
 namespace rt::state {''')
-    data = once(data, 'constexpr u32 kVersion = 4;', 'constexpr u32 kVersion = 0x50535801u;')
+    data = once(data, 'constexpr u32 kVersion = 4;', 'constexpr u32 kVersion = 0x50535802u;')
     data = once(data, '    w.section("END ");', '''    w.section("END ");
     w.pod(u64(discNumber()));
     w.pod(filemods::mountedKeyPal(discNumber()));''')
@@ -179,5 +193,5 @@ namespace rt::state {''')
 
 def aplicar(edits, origin, once):
     edits[MODS] = mods(edits[MODS], once)
-    edits[MAIN] = main(edits.get(MAIN, origin[MAIN]), once)
+    edits[BOOT] = arranque(origin[BOOT], once)
     edits[STATE] = estados(origin[STATE], once)

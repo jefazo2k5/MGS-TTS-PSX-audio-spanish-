@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""MGS S25: apply guarded, PAL-only integrations to clean Twin Snakes Recomp v1.1.3.
+"""MGS S25: apply guarded, PAL-only integrations to clean Twin Snakes Recomp v1.2.0.
 
 Only source overlays; never changes the donor S24 installation, ISO or OGG files.
-Requires Python 3.10+ and a clean clone of v1.1.3. No downloads performed here.
+Requires Python 3.10+ and a clean clone of v1.2.0. No downloads performed here.
 """
 import argparse
 import hashlib
@@ -10,21 +10,33 @@ import json
 from pathlib import Path
 import sys
 
-VERSION = 'v1.1.3'
-# Git blob hashes checked against the tag via the GitHub connector, 14 Dec 2026.
+VERSION = 'v1.2.0'
+COMMIT = '678b5e8f3d6802413824b8d64e9f2c38cbfc98d8'
+# Git blobs from the pinned v1.2.0 tree, including the boot split and AX consumer.
 UPSTREAM = {
-    'src/runtime/savestate.cpp': '57fa2263792b832e1b88a14ceba5a83902f2a894',
-    'src/runtime/input.cpp':'7d1279b8fd49081a885485a98ec9a2413c29822a',
-    'CMakeLists.txt': '42dcf4b43aa7ead6bd30d0471d43e1ee17b7748b',
-    'src/runtime/cpu.cpp': '158d07aecf49f465c1ee13c5055f498c3f6ef4a0',
+    'src/runtime/savestate.cpp': '61cf00ec17e9249ca00c38c43ac5a9504f9e63b0',
+    'src/runtime/input.cpp': '1e7d7dba0876b6f9b3d2dee4fe009204dc00f77b',
+    'CMakeLists.txt': '7e7bdd1f60c69884da44cbc35d10a70fd1438e73',
+    'src/runtime/cpu.cpp': '5cad3a49100a2294efd74b3d507e88ac8d4d4274',
     'src/runtime/hw/ax_dsp.cpp': 'af6de20e539062c96a29c8238d907c38f6ef5d77',
     'src/runtime/file_mods.cpp': 'a2b5aeea2b9c05fd6c70dd607b4c978ecf90caa0',
-    'src/runtime/settings.cpp': '863238cf230550b0bab64c731f9abebb9ec8abed',
+    'src/runtime/settings.cpp': '3c97e44be47cd656dae3223d0e4d93030ab97a25',
     'src/runtime/region.cpp': '7d7456a528d2318b41c3acab60063b1b6118f7d5',
-    'src/runtime/main.cpp': '3a408f5516ce90ec5b94abb4b870e4f43d5d0323',
+    'src/runtime/main.cpp': '5f29f1bb32b78e4035bf553a85d2fc5ed0a5dcc3',
     'config/GGSPA4/layout.txt': 'd7ab2776f130ee68baede7264a69323903dee3b5',
-    'config/GGSPA4/symbols.txt': 'd188f47d9a0eb6de8ddfae810bb0c0210125d567',
-    'config/GGSEA4/hooks.txt': '1fd0b6be3cdaf6ebc708affb4cfb955ea877e8d2',
+    'config/GGSPA4/symbols.txt': 'f4e5bd8440032e9102e9dcc2d9c85dfaf7b27f5c',
+    'config/GGSEA4/hooks.txt': '020a79c6c2fb6438ceb4fffe58fa4eca1eea1791',
+    'src/runtime/boot.cpp': '0ff1bf1f738a56c0c101ab404cdaca8a00073280',
+    'src/runtime/boot.h': 'bdba7e37cddd71b712c7867ccaf58f31562b51f0',
+    'src/runtime/audio.cpp': '3a83b9263d794ca6976ce2ad24363e4e9344cde5',
+    'src/runtime/runtime.h': 'caa063823eaf08aa82d92981e948fdf9bc801ce3',
+    'src/runtime/ctx.h': '1c6722c95bfbd1b13bff460e77501d0bbe57538a',
+    'src/runtime/gen.h': '10a0e5ab599e155b9da0263b8fb6de37ca59e3f8',
+    'src/runtime/settings.h': '07ff0870372e6e1805e5231cc4c911eab6083ae9',
+    'src/runtime/file_mods.h': '66a53666ccbcb2d58d3b08b8a7e321ceec54bff2',
+    'src/runtime/table.h': 'cbdf3d9afe3a292e17de78f1c4ed36288be912f2',
+    'src/runtime/update.cpp': '90eff1704ff9a557167fab7a89477930a006083b',
+    'src/recompiler/emit.cpp': 'b0c969a5a56ef54bedebc6e4f48dc995b4091d8e',
 }
 ASSET_SHA = {
     'psx_codec_es.h': '17fca2231f046134366746491a29c85f18cfc92f9a5d5b898ecebdbf4f1d5b03',
@@ -73,14 +85,14 @@ def once(data, before, after):
         before, after = before.replace('\n','\r\n'), after.replace('\n','\r\n')
     old, new = before.encode('utf-8'), after.encode('utf-8')
     if data.count(old) != 1:
-        raise ValueError(f'Anclaje v1.1.3 ausente o repetido ({data.count(old)}): {before[:110]!r}')
+        raise ValueError(f'Anclaje v1.2.0 ausente o repetido ({data.count(old)}): {before[:110]!r}')
     return data.replace(old,new)
 
 
 def cmake_patch(data):
     rules = [
         ('set(R2_REGIONS_OTHER GGSPA4 GGSJA4)',
-         'set(R2_REGIONS_OTHER GGSJA4)  # S25 PAL-only: GGSPA4 is the primary region'),
+         'set(R2_REGIONS_OTHER "")  # GGSPA4 only'),
         ('file(GLOB R2_CONFIG "${CMAKE_SOURCE_DIR}/config/GGSEA4/*.txt")',
          'file(GLOB R2_CONFIG "${CMAKE_SOURCE_DIR}/config/GGSPA4/*.txt")'),
         ('set(R2_REGIONS GGSEA4)',
@@ -96,7 +108,7 @@ def cmake_patch(data):
     data=once(data,anchor,anchor+'\n        COMMAND "${MGS_PYTHON}" -B "${MGS_REGLAS}" "${_dir}"'
                       +'\n        BYPRODUCTS "${_dir}/caida_psx.generated.h" "${_dir}/danos_psx.generated.h"')
     deps='DEPENDS ${_r2_recomp_dep} "${_dol}" ${_deps}'
-    data=once(data,deps,deps+' "${MGS_REGLAS}"')
+    data=once(data,deps,deps+' "${MGS_REGLAS}" "${CMAKE_SOURCE_DIR}/config/GGSEA4/hooks.txt"')
     return data
 
 
@@ -112,26 +124,32 @@ def cpu_patch(data):
 #include "alerta_psx.generated.h"
 #include "fisica_psx.generated.h"
 #include "rodar_psx.h"''')
-    # In 1.1.3 the region table is selected *after* traceFlagsApply() at start.
+    # In 1.2.0 the region table is selected *after* traceFlagsApply() at start.
     # Hook after the disc's region has been selected, not before.
     data = once(data, 'void debugRegionChosen() {', '''void debugRegionChosen() {
-    // S25: register PAL hooks AFTER selectRegion(GGSPA4).
+    // Register the observers only after the actual PAL table is selected.
+    if (!regionChosen() || std::strcmp(regionId(), "GGSPA4") != 0)
+        fatal("Rebuild PAL 13 requires GGSPA4");
     for (u32 i = 0; i < g_funcCount; ++i) {
         const u32 a = g_funcTable[i].addr;
         if ((a==rodarpsx::consulta || a==rodarpsx::permisoBorde) && rodarpsx::activo()) g_fnFlags[i] |= kFnTraced;
         if (a==alertapsx::entrada || a==fisicapsx::entrada || a==historiapsx::entrada || psxes::isHook(a) || demodirect::isHook(a)) g_fnFlags[i] |= kFnTraced;
     }
-    if (narrative_live::enabled()) {
-        unsigned mask = 0;
-        for (u32 i = 0; i < g_funcCount; ++i) {
-            const u32 a = g_funcTable[i].addr;
-            if (narrative_live::isHook(a)) {
-                g_fnFlags[i] |= kFnTraced;
-                mask |= narrative_live::maskBit(a);
-            }
+    const bool traceRadio = narrative_live::enabled();
+    unsigned codecHooks = 0, demoHooks = 0, radioMask = 0;
+    for (u32 i = 0; i < g_funcCount; ++i) {
+        const u32 a = g_funcTable[i].addr;
+        if (psxes::isHook(a) && (g_fnFlags[i] & kFnTraced)) ++codecHooks;
+        if (demodirect::isHook(a) && (g_fnFlags[i] & kFnTraced)) ++demoHooks;
+        if (narrative_live::isHook(a)) {
+            if (traceRadio) g_fnFlags[i] |= kFnTraced;
+            radioMask |= narrative_live::maskBit(a);
         }
-        logf("narrative", "S25_RADIO_HOOK_TABLE mask=%u expected=63 authorized=0", mask);
-    }''')
+    }
+    if (traceRadio) logf("narrative", "S25_RADIO_HOOK_TABLE mask=%u expected=63 authorized=0", radioMask);
+    logf("psxes", "REBUILD_PAL_13 v1.2.0 VOX=%u DEMO=%u RADIO=%u", codecHooks, demoHooks, radioMask);
+    if (codecHooks != (psxes::isHook(0x7F0FB8E0u) ? 7u : 6u) || demoHooks != 4 || radioMask != 63)
+        fatal("Rebuild PAL 13: missing GGSPA4 audio or radio hooks");''')
     data = once(data,'    if (f & kFnChanged) return codepatch::runChanged(c, addr, index);',
         '''    if (f & kFnChanged) return codepatch::runChanged(c, addr, index);
     if ((addr==rodarpsx::consulta || addr==rodarpsx::permisoBorde) &&
@@ -186,17 +204,25 @@ def input_patch(data):
     data = once(data, 'u32 padMask(int action) {', '''constexpr const char* kPadPsx[settings::kPadActionCount] = {
     "x", "b", "a", "rightstick", "y", "none", "start", "back"};
 inline bool perfilPSX();
+inline bool botonesPsx() {
+    // R3 is reserved by the alternate camera. Restore the native action on Y.
+    return perfilPSX() && !(settings::get().fpsMode && settings::get().fpsShooter);
+}
 u32 padMask(int action) {''')
-    data = once(data, 'std::string(kPadDefaults[i])', 'std::string(perfilPSX() ? kPadPsx[i] : kPadDefaults[i])')
-    data = once(data,'if (held(settings::PadFirst)) b |= PAD_TRIGGER_Z;','if ((!perfilPSX() || play) && held(settings::PadFirst)) b |= PAD_TRIGGER_Z;')
-    data = once(data,'b &= ~auroraBitsOf(used & s_phys);','''if (perfilPSX() && play) used |= kPhysLb | kPhysRb;
-    b &= ~auroraBitsOf(used & s_phys);''')
+    data = once(data, 'if (!init || binds != seen) {', """static bool wasPsx = false;
+    const bool psx = botonesPsx();
+    if (!init || binds != seen || wasPsx != psx) {
+        wasPsx = psx;""")
+    data = once(data, 'std::string(kPadDefaults[i])', 'std::string(psx ? kPadPsx[i] : kPadDefaults[i])')
+    data = once(data,'if (held(settings::PadFirst)) b |= PAD_TRIGGER_Z;','if ((!botonesPsx() || play) && held(settings::PadFirst)) b |= PAD_TRIGGER_Z;')
+    data = once(data,'b &= ~auroraBitsOf(used & phys);','''if (botonesPsx() && play) used |= kPhysLb | kPhysRb;
+    b &= ~auroraBitsOf(used & phys);''')
     data = once(data,'void lowerWeapon(PADStatus& p, bool muted) {','''#include "control_psx.h"
 #include "mando_psx.h"
 void lowerWeapon(PADStatus& p, bool muted) {''')
     data = once(data,'    if (s_pads) lowerWeapon(st[0], muted);','''    const bool accionRealPsx=(st[0].button & PAD_BUTTON_Y)!=0;
     if (s_pads) lowerWeapon(st[0], muted);
-    const bool modoPsx=perfilPSX() && settings::get().buttonLayout==0;
+    const bool modoPsx=botonesPsx() && settings::get().buttonLayout==0;
     const bool jugandoPsx=modoPsx && s_pads && !muted && st[0].err==PAD_ERR_NONE &&
         gameInPlay() && gfx::frameHadWorld() && !codecOpen() && !gamePaused() &&
         !gfx::menuOpen() && !cinematicSkip() && s_pulse.frame<0;
@@ -225,22 +251,36 @@ PATCHERS = {
 }
 
 
-def prepare(repo, package, check_hashes=True):
-    if not (repo/'VERSION').is_file() or (repo/'VERSION').read_text(encoding='utf-8-sig').strip()!='1.1.3':
-        raise ValueError('Fuentes incorrectas: exige el tag v1.1.3 limpio')
+def leer_motor(repo):
+    if not (repo/'VERSION').is_file() or (repo/'VERSION').read_text(encoding='utf-8-sig').strip()!='1.2.0':
+        raise ValueError('Fuentes incorrectas: exige el tag v1.2.0 limpio')
     if (repo/'src/runtime/psx_codec_es.h').exists():
-        raise ValueError('Fuente ya modificada; exige checkout v1.1.3 limpio')
+        raise ValueError('Fuente ya modificada; exige checkout v1.2.0 limpio')
     origin = {}
     for name,want in UPSTREAM.items():
         p=repo/name
         if not p.is_file():raise ValueError('Falta fuente upstream: '+name)
         content=p.read_bytes()
-        if check_hashes and git_blob(content)!=want:
-            raise ValueError('Fuente distinta de la v1.1.3 verificada: '+name)
+        if git_blob(content)!=want:
+            raise ValueError('Fuente distinta de la v1.2.0 verificada: '+name)
         origin[name]=content
-    return generar_fuentes(origin,package)
+    return origin
 
-def generar_fuentes(origin,package):
+
+def prepare(repo, package):
+    return generar_fuentes(leer_motor(repo),package)
+
+
+def motor_base(origin):
+    # The disc and text arena moved to boot.cpp. main.cpp still selects the region.
+    main = origin['src/runtime/main.cpp'].replace(b'\r\n', b'\n')
+    order = [b'filemods::init();', b'if (!discOpen(disc))', b'selectRegion(r);', b'debugRegionChosen();']
+    if any(main.count(x)!=1 for x in order) or sorted(order,key=main.index)!=order:
+        raise ValueError('Orden de arranque PAL distinto')
+    if b'    wr32(0x80000034, g_textScratch);' not in origin['src/runtime/boot.cpp']:
+        raise ValueError('Falta el espacio de Discovery en el arranque')
+    if b'constexpr int kN = 160;' not in origin['src/runtime/hw/ax_dsp.cpp']:
+        raise ValueError('Bloque de salida AX incompatible')
     if b'if (palTiming()) return 50;' not in origin['src/runtime/settings.cpp']:
         raise ValueError('Falta la correccion PAL 50 Hz upstream')
     if b'if (settings::palTiming()) {' not in origin['src/runtime/main.cpp']:
@@ -250,6 +290,14 @@ def generar_fuentes(origin,package):
     symbols=origin['config/GGSPA4/symbols.txt']
     for text in (b'8003167C AXInit',b'7F116840 MakeProjection'):
         if text not in symbols:raise ValueError('Simbolo PAL ausente: '+text.decode())
+    edits={name:fn(origin[name]) for name,fn in PATCHERS.items()}
+    from montaje import aplicar
+    aplicar(edits,origin,once)
+    return edits
+
+
+def generar_fuentes(origin,package):
+    edits=motor_base(origin)
     headers={}
     for name in HEADERS:
         f=package/'source'/name
@@ -297,21 +345,19 @@ def generar_fuentes(origin,package):
             if b.count(activo)!=1:raise ValueError('Selector de mod VOX no reconocido')
             b=b.replace(activo,b'm.name=="SpanishCodec_ES" && m.replacing>0')
         headers['src/runtime/'+name]=b
-    edits={name:fn(origin[name]) for name,fn in PATCHERS.items()}
     from vr_texto import preparar_main
-    nuevo_main=preparar_main(origin['src/runtime/main.cpp'],package/'source/discovery.generated')
-    if nuevo_main!=origin['src/runtime/main.cpp']:edits['src/runtime/main.cpp']=nuevo_main
-    from montaje import aplicar as preparar_montaje
-    preparar_montaje(edits,origin,once)
+    boot='src/runtime/boot.cpp'
+    edits[boot]=preparar_main(edits[boot],package/'source/discovery.generated')
     return {**edits,**headers}
 
 
 def selftest():
     samples={
         'src/runtime/input.cpp': """u32 padMask(int action) {
+if (!init || binds != seen) {
 std::string(kPadDefaults[i])
 if (held(settings::PadFirst)) b |= PAD_TRIGGER_Z;
-b &= ~auroraBitsOf(used & s_phys);
+b &= ~auroraBitsOf(used & phys);
 void lowerWeapon(PADStatus& p, bool muted) {
     if (s_pads) lowerWeapon(st[0], muted);
 if (settings::get().triggerQuick && st[0].err == PAD_ERR_NONE && gameInPlay() && !codecOpen()
@@ -373,25 +419,30 @@ void axLoadState(state::Reader& r) {
 
 
 def main():
-    parser=argparse.ArgumentParser(description='Port S24 source hooks to official v1.1.3 PAL-only (no user data).')
+    parser=argparse.ArgumentParser(description='Port S24 source hooks to official v1.2.0 PAL-only (no user data).')
     parser.add_argument('--repo',type=Path)
     parser.add_argument('--check-only',action='store_true')
+    parser.add_argument('--check-engine',action='store_true',help='Verifica el motor antes de procesar los discos')
     parser.add_argument('--selftest',action='store_true')
     args=parser.parse_args()
     if args.selftest:
         selftest();return
-    if not args.repo:parser.error('Indica --repo con el checkout limpio de v1.1.3')
+    if not args.repo:parser.error('Indica --repo con el checkout limpio de v1.2.0')
     repo=args.repo.resolve(strict=True)
+    if args.check_engine:
+        motor_base(leer_motor(repo))
+        print('Recomp 1.2.0 verificado. Huellas, anclajes y montaje PAL correctos.')
+        return
     changes=prepare(repo,Path(__file__).resolve().parent)
-    print('Motor v1.1.3 y PAL 50 Hz verificados')
+    print('Motor v1.2.0 y PAL 50 Hz verificados')
     print('Fuentes preparadas · '+', '.join(n for n in changes if n in UPSTREAM))
     if args.check_only:
         print('PRECHECK S25 COMPLETO: ninguna fuente modificada')
         return
     for name,content in changes.items():
         p=repo/name
-        if name not in PATCHERS and name not in ('src/runtime/main.cpp','src/runtime/savestate.cpp') and p.exists():raise ValueError('No se pisa cabecera existente: '+name)
-    report={'upstream':'v1.1.3','mode':'PAL-GGSPA4-only','status':'SOURCE_PATCHED_NOT_COMPILED',
+        if name not in PATCHERS and name not in ('src/runtime/boot.cpp','src/runtime/savestate.cpp') and p.exists():raise ValueError('No se pisa cabecera existente: '+name)
+    report={'commit':COMMIT,'upstream':VERSION,'mode':'PAL-GGSPA4-only','status':'SOURCE_PATCHED_NOT_COMPILED',
             'PAL_fps':'upstream-50hz',
             'S24_headers':len(HEADERS),'source_overlays':sum(n in UPSTREAM for n in changes),
             'files':{name:sha256(content) for name,content in changes.items()}}

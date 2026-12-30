@@ -59,7 +59,7 @@ def resumen(dest,agacharse=None,evasion=None):
     pending={v['call'] for v in voces if not v['ok']}
     activos={x['id'] for x in doc['activos']}
     total={x['id'] for x in doc['enlaces_cine']}
-    texto=['MGS · Jugabilidad PSX sobre GameCube PAL · Edición 13 UVR2 + Colas y Game Over','',
+    texto=['MGS · Jugabilidad PSX sobre GameCube PAL · Edición 13 UVR2 + Colas y Game Over · Recomp 1.2.0','',
         'Comprobación de archivos. Queda por probar la partida.',
         'Instalación independiente. La historia sigue en conversión.','']
     if (dest/'DEMO_AUTOMATICAS.json').is_file():

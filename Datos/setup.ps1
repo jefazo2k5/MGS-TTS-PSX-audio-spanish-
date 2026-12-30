@@ -10,7 +10,7 @@ Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 [Windows.Forms.Application]::EnableVisualStyles()
 
-$editionDir = 'MGS-Jugabilidad-PSX-13-UVR2-Colas-GO'
+$editionDir = 'MGS-Jugabilidad-PSX-13-UVR2-Colas-GO-R120'
 $discTitles = @('PSX · CD 1','PSX · CD 2','GameCube · DVD 1','GameCube · DVD 2','Destino')
 $psFilter = 'PlayStation en castellano|*.cue;*.bin;*.iso'
 $gcFilter = 'GameCube GGSPA4 PAL rev. 0|*.iso;*.gcm'
@@ -56,7 +56,7 @@ function Resolve-SetupPaths([string[]]$Values) {
 function Show-SetupWindow([string[]]$Initial) {
     $form = New-Object Windows.Forms.Form
     $form.SuspendLayout()
-    $form.Text = 'MGS Rebuild PAL  ·  13 UVR2 + Colas + GO'
+    $form.Text = 'MGS Rebuild PAL  ·  13 UVR2 + Colas + GO · R1.2.0'
     $form.Font = New-Object Drawing.Font('Segoe UI',10)
     $form.StartPosition = 'CenterScreen'
     $form.AutoScaleMode = 'Dpi'
@@ -76,7 +76,7 @@ function Show-SetupWindow([string[]]$Initial) {
         $form.Controls.Add($label)
         return $label
     }
-    $head = Add-FormLabel 'Metal Gear Solid   /   Rebuild PAL 13 UVR2 + Colas + GO' 24 16 745 40
+    $head = Add-FormLabel 'Rebuild PAL 13 · Recomp 1.2.0 · Pruebas' 24 16 745 40
     $head.ForeColor = $accent
     $head.Font = New-Object Drawing.Font('Segoe UI',17,[Drawing.FontStyle]::Bold)
     $hintText=if ($demoMode -eq '1x') {
@@ -391,10 +391,12 @@ try {
     # incorporan sus mezclas incompletas como si fueran ediciones personales.
     End-Phase 'Verificacion y herramientas'
     Write-Host '[2/5] Descargando fuentes y comprobando revision'
-    & git.exe -c core.autocrlf=false -c core.longpaths=true clone --depth 1 --branch v1.1.3 https://github.com/gminustwo/mgs-snakes.git $repo
+    & git.exe -c core.autocrlf=false -c core.longpaths=true clone --depth 1 --branch v1.2.0 https://github.com/gminustwo/mgs-snakes.git $repo
     Assert-Exit 'Git clone'
     $commit=(& git.exe -C $repo rev-parse HEAD)
-    if ($commit -ne 'f8279fa0a6cd63f96a14bbb3ed01b22270a5ba48') {throw 'Commit inesperado en el tag. Compilacion cancelada.'}
+    if ($commit -ne '678b5e8f3d6802413824b8d64e9f2c38cbfc98d8') {throw 'Commit inesperado en el tag. Compilacion cancelada.'}
+    & $python -B "$src\port_s25.py" --repo $repo --check-engine
+    Assert-Exit 'Compatibilidad de Recomp 1.2.0'
     & git.exe -C $repo -c core.longpaths=true submodule update --init --recursive --jobs 4
     Assert-Exit 'Submodulos'
     $vc=Join-Path $vs 'VC\Auxiliary\Build\vcvars64.bat'

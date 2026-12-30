@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Resume the existing S25 v1.1.3 build. Read-only source verification; only writes in build tree.
+"""Resume the existing S25 v1.2.0 build. Read-only source verification; only writes in build tree.
 If Windows reports a missing/invalid DLL image, recover matching x64 DLLs from the existing build tree.
 Inspect candidate images and keep a backup before replacing any local DLL.
 Never reads/writes the S24 donor or game images except mgsrecomp's normal read-only ISO input.
@@ -17,7 +17,7 @@ import tempfile
 
 import port_s25 as port
 
-COMMIT = 'f8279fa0a6cd63f96a14bbb3ed01b22270a5ba48'
+COMMIT = port.COMMIT
 DLL_MISSING = 0xC0000135
 INVALID_IMAGE = 0xC000007B
 RECOVERABLE = {DLL_MISSING, INVALID_IMAGE}
@@ -47,8 +47,8 @@ def git(repo, *args):
 
 def verify_sources(repo, build, disc):
     require(git(repo, 'rev-parse', 'HEAD').decode().strip() == COMMIT,
-            'El checkout existente no es el commit v1.1.3 del log S25.')
-    require((repo/'VERSION').read_text(encoding='utf-8-sig').strip() == '1.1.3', 'VERSION inesperada.')
+            'El checkout existente no es el commit v1.2.0 del log S25.')
+    require((repo/'VERSION').read_text(encoding='utf-8-sig').strip() == '1.2.0', 'VERSION inesperada.')
     originales={}
     for name, want in port.UPSTREAM.items():
         base=git(repo,'show','HEAD:'+name)
@@ -292,6 +292,8 @@ def recover(repo, build, disc, startup_only=False):
     print('PRUEBA DE GENERACION PAL CON EL DVD1 ORIGINAL.', flush=True)
     code,_ = run_generator(exe,[disc,repo/'config/GGSPA4',out,'--files','96','--region','GGSPA4','--hooks',repo/'config/GGSEA4/hooks.txt'],build)
     require(code==0,'Fallo real al generar GGSPA4: '+describe(code)+'. No se reanuda Ninja.')
+    from jugabilidad import preparar
+    preparar(out)
     resultado = comprobar_motor(out)
     print(f"GGSPA4 verificado. 96 fuentes, {len(resultado['entradas'])} entradas y {len(resultado['retornos'])} retornos.",flush=True)
 

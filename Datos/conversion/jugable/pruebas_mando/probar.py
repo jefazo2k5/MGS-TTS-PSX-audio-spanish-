@@ -2,7 +2,7 @@
 
 python -B probar.py gen/GGSPA4 src/runtime ruta_del_kit ruta/alerta_psx.generated.h
 
-Los dos primeros directorios pertenecen a la compilación local v1.1.3.
+Los dos primeros directorios pertenecen a la compilación local v1.2.0.
 El tercero contiene src/port_s25.py y el cuarto argumento es el fichero
 de alerta que el instalador genera con los discos originales del usuario.
 Las funciones externas a las ocho bajo prueba y el estado del juego se
@@ -46,7 +46,7 @@ def construir(gen,rt,kit,alerta,temp):
     tr=fn(cpu,'traceEnter')
     assert 'alertapsx::ajustar(c, addr);' in tr
     setup=fn(cpu,'debugRegionChosen')
-    setup=setup[setup.index('for (u32'):setup.index('if (narrative_live::enabled())')]
+    setup=setup[setup.index('for (u32'):setup.index('const bool traceRadio =')]
     assert 'rodarpsx::consulta' in setup and 'alertapsx::entrada' in setup
     lines=['namespace rt {','u32 g_funcCount='+str(len(functions))+';', 
            'static FuncEntry slots['+str(len(functions))+']{};',

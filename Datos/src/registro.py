@@ -53,6 +53,14 @@ def traducir(lineas,historia):
     seleccionados={}
     torres={}
     for raw in lineas:
+        if m:=re.search(r'REBUILD_PAL_13 v1\.2\.0 VOX=(\d+) DEMO=(\d+) RADIO=(\d+)',raw):
+            yield f'Rebuild PAL 13 con Recomp 1.2.0 · VOX {m[1]}, DEMO {m[2]}, máscara de radio {m[3]}.'
+        if 'ES-S21-PSX-AX mode=ORIGINAL' in raw:
+            yield 'Sin mezcla PSX. Comprueba SpanishCodec_ES y reinicia el juego.'
+        if 'ES-S21-PSX-AX mode=AX' in raw:
+            yield 'Mezclador de voces PSX activo.'
+        if 'Rebuild PAL: missing, empty or conflicting files in' in raw:
+            yield 'Falta un archivo de códec o de historia, está vacío o lo sustituye otro mod.'
         if 'GC_PENDING_INVALIDATE' in raw or 'GC_STATE_INVALIDATE' in raw:
             seleccionados.clear()
             torres.clear()

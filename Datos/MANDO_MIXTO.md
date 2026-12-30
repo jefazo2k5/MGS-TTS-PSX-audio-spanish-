@@ -2,20 +2,11 @@
 
 Para usar las tres funciones, abre **JUGAR_MIXTO.cmd** en la carpeta instalada. Las tres están activadas de inicio. El mando, la cruceta, los cambios rápidos de equipo y los ajustes de desplazamiento de PSX se mantienen.
 
-## Si ya juegas en la edición 9, 10 u 11 PAL
+## Instalación independiente para Recomp 1.2.0
 
-1. Guarda con Mei Ling y cierra el juego. Extrae este paquete en una carpeta aparte.
-2. Ejecuta **ACTUALIZAR_MANDO.cmd** en el paquete. Selecciona el **JUGAR.cmd de la instalación que usas**. El asistente busca el DVD 1 en la configuración de esa instalación. Si la ruta no existe, te pedirá la imagen del primer DVD PAL.
-3. Deja que descargue las fuentes de la recompilación v1.1.3 y compile el motor alternativo. Necesita conexión, varios GB temporales y las herramientas de compilación de la instalación anterior. Solo se usa el DVD 1 de GameCube y los datos generados que ya están en tu carpeta. No se repite la conversión de voces, vídeos ni guiones.
-4. Abre **JUGAR_MIXTO.cmd** junto al JUGAR.cmd anterior. Carga tu partida de la tarjeta de memoria. Usa un guardado normal de Mei Ling al cambiar de ejecutable. Evita trasladar estados rápidos entre versiones.
+Usa **INSTALAR.cmd** con los cuatro discos en una carpeta nueva. El mando mixto está integrado en el mismo ejecutable castellano. Para trasladar partidas usa la tarjeta de memoria después de guardar con Mei Ling. Conserva una copia de ambas instalaciones y sus tarjetas.
 
-El motor alternativo está en `Mando12/motor` y usa `Juego/user` de la instalación existente. Al actualizar solo el mando se mantienen la versión base, las voces actuales y las DEMO. Si el instalador detecta un ejecutable que no coincide con su registro o faltan cabeceras generadas, se detiene antes de publicar el mando.
-
-Para volver a los controles anteriores abre **JUGAR.cmd**. Para retirar el complemento en las versiones 9 a 11, basta con cerrar el juego y apartar `Mando12`, `JUGAR_MIXTO.cmd` y `OPCIONES_MANDO.cmd` de esa instalación. La carpeta temporal `mando-build-XXXXXXXX` se puede quitar una vez verificado el arranque.
-
-## Si partes de cero
-
-Elige **INSTALAR.cmd** con los cuatro discos. La edición 12 incluye el audio de la edición 11 y el mando mixto en el propio motor. Usa directamente **JUGAR_MIXTO.cmd** al terminar.
+La tabla siguiente corresponde a la cámara original. Al activar una cámara alternativa con controles de disparo, Recomp reserva R3 para la vista. En ese modo se usan las asignaciones de Recomp, incluida la acción con △ o Y por defecto. Al volver a la cámara original se recupera el perfil de botones PSX. Las asignaciones explícitas se conservan.
 
 ## Controles
 

@@ -1,6 +1,6 @@
 # Software externo
 
-El instalador obtiene Twin Snakes Recomp v1.1.3 de https://github.com/gminustwo/mgs-snakes/tree/v1.1.3. Este aviso corresponde al motor y a los fragmentos de contexto de integración. No otorga permisos sobre el juego, voces, imágenes de disco, marcas, código generado ni el resto de este proyecto. Los submódulos y herramientas conservan sus propias licencias.
+El instalador obtiene Twin Snakes Recomp v1.2.0 de https://github.com/gminustwo/mgs-snakes/tree/v1.2.0. Este aviso corresponde al motor y a los fragmentos de contexto de integración. No otorga permisos sobre el juego, voces, imágenes de disco, marcas, código generado ni el resto de este proyecto. Los submódulos y herramientas conservan sus propias licencias.
 
 MIT License
 

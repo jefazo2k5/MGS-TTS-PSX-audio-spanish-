@@ -1,4 +1,4 @@
-"""Verifica las rutas de ejecución generadas por mgsrecomp 1.1.3 para GGSPA4."""
+"""Verifica las rutas de ejecución generadas por mgsrecomp 1.2.0 para GGSPA4."""
 import re
 from pathlib import Path
 

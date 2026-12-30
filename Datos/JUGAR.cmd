@@ -6,6 +6,15 @@ set "MGS_PAL_RAIL=0"
 set "MGS_PAL_AIM=0"
 if /I "%~1"=="mando-pal" set "MGS_PSX_PLAY=0"
 if not exist "%~dp0INSTALACION_OK.json" (echo Instalacion incompleta. & pause & exit /b 1)
+set "RB_ROOT=%~dp0"
+powershell.exe -NoProfile -NonInteractive -Command "$ErrorActionPreference='Stop'; $m=Get-Content -Raw -LiteralPath (Join-Path $env:RB_ROOT 'INSTALACION_OK.json') -Encoding UTF8 | ConvertFrom-Json; if ($m.recomp -ne 'v1.2.0' -or (Get-FileHash -LiteralPath (Join-Path $env:RB_ROOT 'Juego\mgs_snakes.exe') -Algorithm SHA256).Hash -ne $m.exe) {exit 1}"
+if errorlevel 1 (
+ echo No se pudo verificar el motor castellano de Rebuild PAL 13 para Recomp 1.2.0.
+ echo Restaura la copia completa de esta instalacion o recompila en otra carpeta.
+ echo Conserva DEMOS y Juego\user. No sustituyas el ejecutable por el oficial.
+ pause
+ exit /b 1
+)
 cd /d "%~dp0Juego" || exit /b 1
 set "MGS_RADIO_MAP=1"
 set "MGS_NARRATIVE_TRACE="
@@ -19,6 +28,7 @@ set "R2_NO_CARD="
 set "R2_STATE_DIR="
 set "R2_STATE_SCRIPT="
 set "R2_SET="
+set "R2_AUDIO_CHANNELS="
 set "R2_BOOT_DISC2="
 set "R2_LAUNCHER="
 set "R2_SYNC_TEST="
@@ -28,6 +38,9 @@ set "MGS_DEMO_DIRECT=1"
 set "MGS_DEMO_DIRECT_ID="
 set "MGS_DEMO_DIRECT_REVIEW=1"
 set "R2_STAGE="
+set "R2_RECORD="
+set "R2_GROUPS="
+set "R2_LOADMODE="
 set "R2_INPUT="
 set "R2_BACKGROUND="
 set "R2_HEADLESS="

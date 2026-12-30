@@ -4,7 +4,7 @@ Linux x86-64, Python 3, g++ con C++20. Uso desde la raíz de la entrega:
 python -B conversion/percepcion/pruebas/motor.py build/gen/GGSPA4 src/runtime CD1/STAGE.DIR CD2/STAGE.DIR
 
 El primer directorio puede ser original o contener el parche de percepción.
-El segundo contiene gen.h, ctx.h y cpu.cpp de la compilación local v1.1.3.
+El segundo contiene gen.h, ctx.h y cpu.cpp de la compilación local v1.2.0.
 Los dos últimos argumentos son opcionales y activan la prueba MIPS.
 """
 from pathlib import Path

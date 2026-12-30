@@ -1,4 +1,11 @@
 ﻿MGS REBUILD PAL 13 UVR2 + Colas + GO  ·  WINDOWS X64
+Recomp 1.2.0 · RC1 de prueba. Pendiente de prueba completa en Windows.
+
+Usa una carpeta nueva. Conserva la instalación anterior, tus DEMO, texturas y
+partidas. No reemplaces el motor castellano por el ejecutable oficial. El códec
+necesita el mezclador integrado. Los lanzadores comprueban la huella del motor.
+Para continuar una partida usa un guardado normal de Mei Ling con copia de
+seguridad de la tarjeta. Los estados rápidos dependen de la compilación.
 
 Game Over en castellano y finales de voz. Usa DVD originales para el montaje automático.
 Las pistas personales y las ya inyectadas se respetan. Se conserva la caída
@@ -16,7 +23,7 @@ GameOver_PSX_ES se puede desactivar sin afectar al resto del doblaje.
 3. Pulsa Instalar. Se descargarán las herramientas, el modelo de audio y
    el motor. UVR MDX-Net Inst HQ 5 separa el fondo de GameCube y las
    voces de PSX. Los textos y las grabaciones se procesan en tu equipo.
-4. Abre MGS-Jugabilidad-PSX-13-UVR2-Colas-GO y ejecuta JUGAR_MIXTO.cmd.
+4. Abre MGS-Jugabilidad-PSX-13-UVR2-Colas-GO-R120 y ejecuta JUGAR_MIXTO.cmd.
 
 INSTALAR.cmd aplica los cortes y ajusta la duración sin cambiar el tono.
 INSTALAR_1X.cmd conserva la velocidad del habla y deja más frases sin insertar.

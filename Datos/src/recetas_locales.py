@@ -83,6 +83,7 @@ def fragmento(texto, edicion):
 
 
 def completar(f, g, guiones, marcas):
+    from colas_voz import marcar_limite
     gc = f['gc_key']
     check(len(f['bloques']) == len(g['bloques']), 'Falta una intervención a 1×.')
     for b, x in zip(f['bloques'], g['bloques']):
@@ -91,6 +92,7 @@ def completar(f, g, guiones, marcas):
         es = ''
         if b.get('psx_de'):
             es = ' '.join(r['texto'] for r in guiones[fuente][b['psx_de']-1:b['psx_a']])
+        marcar_limite(b, marcas.get(fuente, []))
         b['es'] = fragmento(es, b.pop('_fragmento', None))
         x['texto'] = b['es'] or b['texto']
         detalle = b.get('receta', {}).get('detalle', {})

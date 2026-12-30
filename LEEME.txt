@@ -1,4 +1,14 @@
-﻿MGS REBUILD PAL 13 UVR2  ·  WINDOWS X64
+﻿MGS REBUILD PAL 13 UVR2 + Colas + GO  ·  WINDOWS X64
+
+Game Over en castellano y finales de voz. Usa DVD originales para el montaje automático.
+Las pistas personales y las ya inyectadas se respetan. Se conserva la caída
+natural de la grabación si hay margen antes de la siguiente intervención.
+Consulta Revision_DEMO/Colas.csv para ver las decisiones de cada escena.
+
+El instalador comprueba 19 parejas de Game Over en cada DVD, respeta las
+pistas personalizadas y mantiene intacta la introducción instrumental 0200.
+Al terminar, GAME_OVER.json indica el resultado de cada pareja. El mod
+GameOver_PSX_ES se puede desactivar sin afectar al resto del doblaje.
 
 1. Extrae todo el ZIP en una ruta corta y abre INSTALAR.cmd.
 2. Selecciona CD 1 y CD 2 de Metal Gear Solid en castellano, DVD 1 y DVD 2
@@ -6,7 +16,7 @@
 3. Pulsa Instalar. Se descargarán las herramientas, el modelo de audio y
    el motor. UVR MDX-Net Inst HQ 5 separa el fondo de GameCube y las
    voces de PSX. Los textos y las grabaciones se procesan en tu equipo.
-4. Abre MGS-Jugabilidad-PSX-13-UVR2 y ejecuta JUGAR_MIXTO.cmd.
+4. Abre MGS-Jugabilidad-PSX-13-UVR2-Colas-GO y ejecuta JUGAR_MIXTO.cmd.
 
 INSTALAR.cmd aplica los cortes y ajusta la duración sin cambiar el tono.
 INSTALAR_1X.cmd conserva la velocidad del habla y deja más frases sin insertar.

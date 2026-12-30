@@ -1,7 +1,7 @@
 """Private, local construction. Inputs are never opened for writing."""
 import csv,json,mmap,os,struct,subprocess,tempfile,shutil,wave,sys
 from pathlib import Path
-import demo,discs,dsp,demo_dvd2
+import demo,discs,dsp,demo_dvd2,game_over
 from concurrent.futures import ThreadPoolExecutor
 from time import perf_counter
 WORKERS=max(1,min(6,int(os.getenv('RB_AUDIO_WORKERS','3'))))
@@ -309,7 +309,7 @@ def prepare(paths,folder,dest,tools):
    fs=demo.fst(mm,i)
    def get(k):
     off,n=fs[k];return mm[off:off+n]
-   tables.append({k:get(k) for k in fs if k.startswith('shared/audio/stream/') and k.rsplit('/',1)[1] in wanted})
+   tables.append({k:get(k) for k in fs if k.startswith('shared/audio/stream/') and k.rsplit('/',1)[1] in wanted | game_over.IDS})
    if i==0:
     data=codec(get('shared/codec.dat'),radio,ds)
     ps.emit(shared/'codec.dat',data)
@@ -328,6 +328,7 @@ def prepare(paths,folder,dest,tools):
  print('TIEMPO STREAM %.2f s'%(perf_counter()-t0),flush=True)
  check(len(tracks)==len(wanted),'Faltan STREAM')
  ps.jwrite(dest/'STREAM.json',tracks)
+ game_over.instalar(ds,dec,tools/'encoder.exe',dest,tables)
  sig,info=demo.make_signatures(paths[2],shared/'vox.dat')
  base=user/'demo_audio/DVD1'
  ps.emit(base/'signatures.bin',sig);ps.jwrite(base/'firmas.json',info)
@@ -342,6 +343,7 @@ def prepare(paths,folder,dest,tools):
 
 stream_hz={r['stream']:r['hz'] for r in speech_rows()}
 wanted=set(stream_hz)
+check(not wanted.intersection(game_over.IDS | game_over.LIBRES),'Conflicto de STREAM con Game Over')
 perfiles_pal={r['stream']:r for r in speech_rows() if 'solo_pal' in r}
 check(len(perfiles_pal)==31 and {s for s,p in perfiles_pal.items() if not p['solo_pal']}=={'5447','5456','5471'},'Faltan perfiles PAL de voces')
 estereo={s[:4] for s in wanted if len(s)==5}

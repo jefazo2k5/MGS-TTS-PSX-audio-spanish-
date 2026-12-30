@@ -76,6 +76,7 @@ def audit(dest,build):
        [par[1] for par in torres[0]['pares_psx']]==programas[14112,0x6b76e]['ramas_psx_pendientes'],
        'La prueba de repetición de Otacon no corresponde al aviso de la torre')
  check((shared/'vox.dat').stat().st_size==97445888,'VOX incompleto')
+ finales=game_over.verificar(dest)
  rows=json.loads((dest/'STREAM.json').read_text('utf8'))
  plan=json.loads((dest/'REVISION_STREAM.json').read_text('utf8'))
  actions=decisions(plan)
@@ -99,6 +100,6 @@ def audit(dest,build):
  agacharse='7F3C7000' in motor['entradas']
  evasion='7F21600C' in motor['entradas']
  pendientes=resumen(dest,agacharse,evasion)
- ps.jwrite(dest/'INSTALACION_OK.json',dict(estado='COMPILADO_SIN_PRUEBA_EN_PARTIDA',edicion=13,demo_automatica=verificacion_demo,pal_hz=50,labios=labios,entradas_comprobadas=len(motor['entradas']),retornos_comprobados=len(motor['retornos']),consulta_agacharse=agacharse,ajuste_evasion=evasion,llamadas_pendientes=pendientes,referencias_radio=len(programas),intervenciones_con_acceso_secundario=pendientes_rama,acceso_secundario_torre_confirmado=torres[0]["activacion_confirmada"],videos_psx=len(info['activos']),codec_base=987,wav_base=952,pausas_psx=2,discovery=bool(vr.get("instalada")),streams_revisados=len(plan),streams_instalados=sum(r[1] for r in rows),acciones=counts,exe=discs.digest(game/'mgs_snakes.exe')))
+ ps.jwrite(dest/'INSTALACION_OK.json',dict(estado='COMPILADO_SIN_PRUEBA_EN_PARTIDA',edicion=13,game_over_por_dvd=finales,demo_automatica=verificacion_demo,pal_hz=50,labios=labios,entradas_comprobadas=len(motor['entradas']),retornos_comprobados=len(motor['retornos']),consulta_agacharse=agacharse,ajuste_evasion=evasion,llamadas_pendientes=pendientes,referencias_radio=len(programas),intervenciones_con_acceso_secundario=pendientes_rama,acceso_secundario_torre_confirmado=torres[0]["activacion_confirmada"],videos_psx=len(info['activos']),codec_base=987,wav_base=952,pausas_psx=2,discovery=bool(vr.get("instalada")),streams_revisados=len(plan),streams_instalados=sum(r[1] for r in rows),acciones=counts,exe=discs.digest(game/'mgs_snakes.exe')))
  (dest/'python.txt').write_text(sys.executable,encoding='utf8')
 if __name__=='__main__':audit(*map(Path,sys.argv[1:]))

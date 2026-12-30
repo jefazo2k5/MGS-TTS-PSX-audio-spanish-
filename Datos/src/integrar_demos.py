@@ -10,6 +10,9 @@ from discs import check,digest
 from auditoria_demo import publicar, validar_pcm
 from informes_locales import guardar_registro
 
+# El modelo y su caché no cambian. Las mezclas finales sí deben regenerarse.
+MOTOR = dialogos.VERSION + '-Colas1'
+
 def cd_es(imagen,cd):
     with ps.PSImage(discs.pista(imagen)) as iso:
         voz=iso.file('VOX.DAT')
@@ -44,7 +47,7 @@ def cache_previa(modo,huella):
     if not archivo.is_file():return {}
     try:
         datos=demo.readj(archivo)
-        if (datos.get('modo'),datos.get('motor'),datos.get('inventario'))!=(modo,dialogos.VERSION,huella):return {}
+        if (datos.get('modo'),datos.get('motor'),datos.get('inventario'))!=(modo,MOTOR,huella):return {}
         return {(s['dvd'],s['id']):s for s in datos['escenas'] if s.get('accion')=='automatica' and s.get('separacion')}
     except (ValueError,TypeError,KeyError,OSError):
         print('No se puede aprovechar la caché. Se calculará de nuevo.')
@@ -111,7 +114,7 @@ def montar(paths,demos,local,recetas,modo=None):
         check(all(f'DVD{d}_{i}' in refs for i in personales[d]),f'Hay una DEMO personal desconocida en DVD{d}.')
     suma=sum(r['muestras']*4 for r in refs.values())
     check(shutil.disk_usage(local).free>suma+150*1024**2,'Falta espacio para el montaje. Reserva al menos 4 GB libres adicionales.')
-    plan={'version':13,'motor':dialogos.VERSION,'inventario':indice,'modelo':dialogos.HUELLA,'modo':modo,'completo':False,'escenas':[]}
+    plan={'version':13,'motor':MOTOR,'inventario':indice,'modelo':dialogos.HUELLA,'modo':modo,'completo':False,'escenas':[]}
     publicar(manifiesto,plan)
     cache={}
     for dvd,iso in enumerate(paths[2:],1):

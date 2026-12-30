@@ -201,11 +201,23 @@ def guardar_registro(raiz, local, plan):
             shutil.copyfile(origen / nombre, destino / nombre)
         (destino / 'Separacion.json').write_text(
             json.dumps(escena['separacion'], ensure_ascii=False, indent=2, allow_nan=False), encoding='utf8')
+    import csv
+    with (revision/'Colas.csv').open('w', encoding='utf-8-sig', newline='') as fp:
+        tabla = csv.writer(fp, delimiter=';')
+        tabla.writerow(['DVD', 'Escena', 'Bloque', 'Fuente', 'Fin_PSX_f', 'Fin_salida_f',
+                        'Margen_f', 'Cola_f', 'Cola_ms', 'Decision', 'Nivel_previo_dBFS', 'Caida_dB'])
+        for escena in plan['escenas']:
+            for c in escena.get('separacion', {}).get('colas', []):
+                tabla.writerow([escena['dvd'], escena['id'], c['bloque'], c['fuente'],
+                                c['fin_psx_f'], c['fin_salida_f'], c['margen_f'], c['cola_f'],
+                                round(c['cola_f']/44.1), c['decision'], c.get('dbfs_antes', ''),
+                                c.get('caida_db', '')])
     tablas = ('Pendientes_1x.csv', 'Montaje_1x.csv') if fijo else ('Pendientes.csv', 'Avisos.csv', 'Ajustes.csv')
     for nombre in tablas:
         shutil.copyfile(raiz / nombre, revision / nombre)
     (revision / 'LEEME.txt').write_text(
         """Resumen.csv identifica las pistas activadas durante la instalación.
+Colas.csv indica qué finales de voz se han conservado y qué cortes no tenían una caída aprovechable.
 Separacion.csv identifica el modelo y el dispositivo utilizados.
 Las carpetas de cada DVD guardan los tiempos y los cortes de los montajes automáticos.
 Las parejas de palabras son referencias temporales. Los sufijos _f cuentan muestras por canal a 44.100 Hz.

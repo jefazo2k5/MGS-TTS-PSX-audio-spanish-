@@ -10,7 +10,7 @@ Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 [Windows.Forms.Application]::EnableVisualStyles()
 
-$editionDir = 'MGS-Jugabilidad-PSX-13-UVR2'
+$editionDir = 'MGS-Jugabilidad-PSX-13-UVR2-Colas-GO'
 $discTitles = @('PSX · CD 1','PSX · CD 2','GameCube · DVD 1','GameCube · DVD 2','Destino')
 $psFilter = 'PlayStation en castellano|*.cue;*.bin;*.iso'
 $gcFilter = 'GameCube GGSPA4 PAL rev. 0|*.iso;*.gcm'
@@ -56,7 +56,7 @@ function Resolve-SetupPaths([string[]]$Values) {
 function Show-SetupWindow([string[]]$Initial) {
     $form = New-Object Windows.Forms.Form
     $form.SuspendLayout()
-    $form.Text = 'MGS Rebuild PAL  ·  13 UVR2'
+    $form.Text = 'MGS Rebuild PAL  ·  13 UVR2 + Colas + GO'
     $form.Font = New-Object Drawing.Font('Segoe UI',10)
     $form.StartPosition = 'CenterScreen'
     $form.AutoScaleMode = 'Dpi'
@@ -76,7 +76,7 @@ function Show-SetupWindow([string[]]$Initial) {
         $form.Controls.Add($label)
         return $label
     }
-    $head = Add-FormLabel 'Metal Gear Solid   /   Rebuild PAL 13 UVR2' 24 16 745 40
+    $head = Add-FormLabel 'Metal Gear Solid   /   Rebuild PAL 13 UVR2 + Colas + GO' 24 16 745 40
     $head.ForeColor = $accent
     $head.Font = New-Object Drawing.Font('Segoe UI',17,[Drawing.FontStyle]::Bold)
     $hintText=if ($demoMode -eq '1x') {
@@ -336,7 +336,7 @@ try {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'conversion') -Destination (Join-Path $work 'conversion') -Recurse
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'src') -Destination $src -Recurse
     End-Phase 'Preparacion'
-    Write-Host '[1/5] Edición 13 UVR2 · Verificando discos, voces STREAM y sincronizacion del codec'
+    Write-Host '[1/5] Edición 13 UVR2 + Colas + GO · Verificando discos, voces STREAM y sincronizacion del codec'
     & $python -B -u (Join-Path $src 'preflight.py') $cd1 $cd2 $dvd1 $dvd2
     Assert-Exit 'Verificacion de discos'
     & $python -B -u "$src\prueba_montaje.py" --recetas "$PSScriptRoot\Recetas"

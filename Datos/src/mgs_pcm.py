@@ -59,7 +59,7 @@ def rampa(n,ms):
         env[:z,0]=v;env[-z:,0]=v[::-1]
     return env
 
-def repetir_bloque(r,don,base,voz,original,fondo,conservar_fondo=False):
+def repetir_bloque(r,don,base,voz,original,fondo,conservar_fondo=False,cola=None):
     p,q=r['psx_f']
     a,b=r['salida_f']
     iz,dr=r['zona_f']
@@ -72,7 +72,12 @@ def repetir_bloque(r,don,base,voz,original,fondo,conservar_fondo=False):
         exigir(0<r[k]<=32 and math.isfinite(r[k]),'Ganancia inválida')
     exigir(r['fundido_ms']==7. and r['fundido_base_ms']==14.,'Fundido incompatible')
     y*=r['ganancia']
-    y*=rampa(len(y),r['fundido_ms'])
+    fundido=rampa(len(y),r['fundido_ms'])
+    if cola is not None:
+        z=min(round(r['fundido_ms']*.001*HZ),len(y)//2)
+        if z:fundido[-z:]=1.
+        cola*=r['ganancia']
+    y*=fundido
     env=rampa(dr-iz,r['fundido_base_ms'])
     bg=fondo[iz:dr].copy() if original is fondo else original[iz:dr]*(1-env)+fondo[iz:dr]*env
     zona=slice(a-iz,b-iz)
@@ -80,9 +85,11 @@ def repetir_bloque(r,don,base,voz,original,fondo,conservar_fondo=False):
         escala=1-(1-r['reduccion'])*env
         if not conservar_fondo:bg*=escala
         y*=escala[zona]
+        if cola is not None:cola*=escala[zona][-1]
         if r['ajuste_pico']!=1.:
             if not conservar_fondo:bg[zona]*=r['ajuste_pico']
             y*=r['ajuste_pico']
+            if cola is not None:cola*=r['ajuste_pico']
     base[iz:dr]=bg
     voz[a:b]=y
 
@@ -131,9 +138,26 @@ def reconstruir(ficha,gc,fondo,don,destino,separar=False,registro=None):
     base[:min(n,len(referencia))]=referencia[:n]
     es=np.zeros_like(base)
     if modo=='solo_es':
-        for b in ficha['bloques']:
-            if b['accion']=='ES':
-                repetir_bloque(b['receta'],don(b['fuente']),base,es,fondo,fondo,conservar_fondo=registro is not None)
+        from colas_voz import espacios, decidir
+        # En 1× la cola se lee antes de que se recorte el donante.
+        directo=registro is not None and not ficha.get('_previstas_1x')
+        libres=espacios(ficha) if directo else {}
+        pendientes=[]
+        for i,b in enumerate(ficha['bloques']):
+            if b['accion']!='ES':continue
+            x=don(b['fuente'])
+            cola=None
+            if registro is not None:
+                cola,datos=decidir(x,b,libres[i],i+1) if directo else b['_cola']
+                registro.setdefault('colas',[]).append(datos)
+            repetir_bloque(b['receta'],x,base,es,fondo,fondo,
+                           conservar_fondo=registro is not None,cola=cola)
+            if cola is not None:
+                pendientes.append((b['receta']['salida_f'][1],cola))
+        for t,cola in pendientes:
+            fin=t+len(cola)
+            exigir(fin<=n and not np.any(es[t:fin]),'Una cola invadiría otra voz')
+            es[t:fin]=cola
     ganancia=ficha.get('ganancia_global',1.) if registro is None else 1.
     exigir(0<ganancia<=1.,'Protección de picos incorrecta')
     if ganancia!=1.:

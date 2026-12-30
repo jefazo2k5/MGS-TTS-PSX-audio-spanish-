@@ -1,4 +1,6 @@
-# Metal Gear Solid · The Twin Snakes — Rebuild PAL 13 UVR2
+# Metal Gear Solid · The Twin Snakes — Rebuild PAL 13 UVR2 + Colas + GO
+
+**Edición de prueba con Game Over en castellano y finales de frase mejorados.** El instalador crea su propia carpeta. Utiliza un destino nuevo, abre `INSTALAR.cmd` y elige las cuatro imágenes. Las DEMO personales y las mezclas que ya vienen inyectadas tienen prioridad y se conservan. Para escuchar el nuevo montaje automático usa los DVD originales y deja vacía la carpeta de pistas personales.
 
 **Doblaje castellano de PlayStation · GameCube PAL a 50 Hz · Windows 10 y 11 x64**
 
@@ -6,7 +8,7 @@ Rebuild PAL usa tus dos CD de *Metal Gear Solid* y tus dos DVD de *The Twin Snak
 
 **Abre `INSTALAR.cmd`, selecciona los dos CD, los dos DVD y la carpeta de destino y pulsa Instalar.** El programa descarga el modelo **UVR MDX-Net Inst HQ 5**, extrae los textos de tus discos y genera el audio de las cinemáticas. Aplica los cortes y ajusta la duración de las voces sin cambiar el tono. Después integra el códec y compila el juego en tu equipo.
 
-Cuando termine, abre **`MGS-Jugabilidad-PSX-13-UVR2/JUGAR_MIXTO.cmd`** en la carpeta de destino. No necesitas instalar la interfaz de Ultimate Vocal Remover.
+Cuando termine, abre **`MGS-Jugabilidad-PSX-13-UVR2-Colas-GO/JUGAR_MIXTO.cmd`** en la carpeta de destino. No necesitas instalar la interfaz de Ultimate Vocal Remover.
 
 ## 1. Selecciona los cuatro discos y el destino
 
@@ -18,7 +20,7 @@ Extrae todo el ZIP en una ruta corta antes de ejecutar el instalador. Usa las im
 | CD 2 | PSX en castellano, SLES-11734 · BIN, CUE o ISO | Las voces, textos y guiones de la segunda parte y otros 1.022 rótulos de referencia. |
 | DVD 1 | GameCube PAL GGSPA4, revisión 0 · ISO o GCM sin comprimir | Los recursos comunes del juego, el códec de destino y 98 pistas de cinemáticas con 1.851 rótulos. |
 | DVD 2 | GameCube PAL GGSPA4, revisión 0 · ISO o GCM sin comprimir | Los escenarios y eventos del segundo disco y 81 pistas de cinemáticas con 1.540 rótulos. |
-| Destino | Una carpeta con espacio y permisos de escritura | Dentro se crea `MGS-Jugabilidad-PSX-13-UVR2`. Si ya existe, elige otro destino para conservar la instalación anterior. |
+| Destino | Una carpeta con espacio y permisos de escritura | Dentro se crea `MGS-Jugabilidad-PSX-13-UVR2-Colas-GO`. Si ya existe, elige otro destino para conservar la instalación anterior. |
 
 Para recuperar los vídeos y el audio XA de PSX, elige un BIN de modo 2 con sectores de 2.352 bytes o el CUE que apunta a ese BIN. Una ISO de 2.048 bytes por sector omite esos datos. Conserva las imágenes de GameCube en sus rutas para jugar.
 
@@ -48,6 +50,16 @@ El programa recorta cada toma de PSX y la coloca en su posición dentro de la es
 | --- | --- |
 | **INSTALAR.cmd** | Aplica los cortes y el *time stretch* mediante WSOLA. Solapa pequeños fragmentos de la onda para cambiar la duración sin desplazar el tono. El ritmo local del habla puede variar. |
 | **INSTALAR_1X.cmd** | Mantiene la voz a su velocidad original y ajusta solo las pausas. Si la frase sigue sin caber, conserva el fondo en ese hueco. |
+
+### Finales de frase y pausas
+
+Al terminar cada bloque, el programa revisa el audio que sigue en la pista de voz de PSX. Comprueba el espacio de la receta, la ventana de origen, las marcas de palabra y la entrada del bloque siguiente. Si la señal decae y hay margen, conserva entre 40 y 240 ms de la toma original a velocidad natural. Desplaza el fundido de salida a esa cola y lo aplica por igual a los dos canales. Los comienzos y la duración de la escena siguen en sus posiciones. No se aplica reverberación artificial.
+
+Si empieza otra palabra, la señal sube, la toma está recortada a mano o el margen resulta insuficiente, puede mantenerse la salida original de 7 ms. La detección es una estimación acústica. Un ruido residual de UVR puede parecer una cola y una reverberación superpuesta a otra palabra puede quedar fuera.
+
+En 1×, al quitar un fragmento interior de una pausa, el programa cruza los dos lados de la toma durante 618 muestras, unos 14 ms, si el interior de la pausa y el nivel lo permiten. Mantiene el número de muestras eliminado por la receta.
+
+En `Revision_DEMO/Colas.csv` figuran los finales evaluados, su duración y la decisión. Cada `Separacion.json` de la escena también guarda los empalmes de 1× y los tiempos exactos en muestras por canal a 44.100 Hz. La versión de la mezcla hace que las salidas anteriores se vuelvan a calcular, aunque se aproveche una separación compatible del mismo modelo.
 
 En ambos modos, el programa mezcla el castellano con el fondo de GameCube, controla los picos y verifica que la pista dure lo que exige la escena. Guarda el montaje en WAV estéreo PCM de 16 bits a **44,1 kHz** y genera directamente la versión del juego a **32 kHz**, sin compresión intermedia con pérdida.
 
@@ -79,12 +91,30 @@ El catálogo de audio del códec contiene **987 entradas**, 700 del primer CD y 
 - **Historia y jugabilidad.** En las zonas adaptadas, las reglas de PSX intervienen en el acceso a puertas, la progresión del equipo, los suministros, las patrullas y los combates. El juego conserva el motor, los escenarios y el sistema de guardado de GameCube.
 - **Compilación.** El instalador prepara los recursos de ambos DVD, compila el motor PAL, comprueba los archivos generados y crea los lanzadores. Las imágenes originales permanecen intactas.
 
+### Game Over en castellano
+
+El instalador lee las 19 tomas estéreo de los dos VOX.DAT españoles y comprueba que las copias de ambos CD coincidan. Cada encuentro sigue activando el número de pista que elige GameCube. El conversor comprueba por separado la pareja de canales de cada DVD. Si falta un canal o una huella difiere del original identificado, conserva ambos canales del disco. La pista instrumental `0200` permanece intacta.
+
+| Pista PAL | VOX del CD 1 | VOX del CD 2 | Contenido |
+| --- | --- | --- | --- |
+| 0201–0212 | 01062–01073 | 00694–00705 | Llamadas a Snake |
+| 0213 | 01084 | 00720 | Diálogo con Ocelot |
+| 0214 | 01085 | 00721 | Insulto y risa |
+| 0215 | 01086 | 00722 | Llamada con mención de Meryl |
+| 0216–0218 | 01087–01089 | 00723–00725 | Tres risas |
+| 0364 | 01082 | 00718 | Reacción de sorpresa |
+
+El montaje conserva el barrido metálico inicial del DVD, con margen de nivel, y lo apaga antes del primer ataque musical de GameCube. La música, las voces y los avisos que siguen proceden juntos de la grabación de PSX. Se conserva toda la señal de cada toma a 32 kHz. La entrada se ajusta al hueco disponible y el final se completa con silencio. La 0214 tiene una entrada más corta para conservar la réplica española completa. Las salidas usan DSP ADPCM estéreo en dos archivos de la misma longitud que sus originales.
+
+Las parejas se generan en `Juego/user/mods/GameOver_PSX_ES`. Para recuperar solo los Game Over del DVD, desactiva ese mod y reinicia. Una copia instalada por separado del mismo mod resulta innecesaria en esta edición. El registro `GAME_OVER.json` distingue las pistas instaladas y las conservadas. Los datos se han verificado con las extracciones de audio. La activación en partida queda pendiente de prueba en Windows.
+
 ## 5. Jugar y revisar el resultado
 
-Abre **JUGAR_MIXTO.cmd** dentro de `MGS-Jugabilidad-PSX-13-UVR2` para usar los controles de PSX con voltereta, barandillas y disparo en primera persona. Con **OPCIONES_MANDO.cmd** puedes configurar las tres acciones por separado. **JUGAR.cmd** abre el perfil clásico de PSX y **MANDO_PAL.cmd** permite usar el mando de GameCube. Consulta la [guía de controles](Datos/CONTROLES.md#controles).
+Abre **JUGAR_MIXTO.cmd** dentro de `MGS-Jugabilidad-PSX-13-UVR2-Colas-GO` para usar los controles de PSX con voltereta, barandillas y disparo en primera persona. Con **OPCIONES_MANDO.cmd** puedes configurar las tres acciones por separado. **JUGAR.cmd** abre el perfil clásico de PSX y **MANDO_PAL.cmd** permite usar el mando de GameCube. Consulta la [guía de controles](Datos/CONTROLES.md#controles).
 
 | Archivo de la instalación | Qué puedes comprobar |
 | --- | --- |
+| `GAME_OVER.json` | Revisar las dos huellas, la posición de la voz y la decisión por DVD y pareja. |
 | `Revision_DEMO/Resumen.csv` | Ver qué audio se ha utilizado en cada escena. |
 | `Revision_DEMO/DVD1` y `Revision_DEMO/DVD2` | Consultar las recetas locales, los cortes, los tiempos por palabra, los tramos o pausas y la separación aplicada. Los campos que terminan en `_f` cuentan muestras por canal a 44.100 Hz. |
 | `Revision_DEMO/Separacion.csv` | Ver qué modelo y dispositivo han procesado el fondo y cada voz, junto con la reducción de picos. |

@@ -2,7 +2,7 @@
 
 **Rebuild PAL** integra las voces y los subtítulos en castellano de PlayStation en *The Twin Snakes*. La instalación se genera en tu PC con tus cuatro discos. Se conservan los menús de GameCube y el mando mixto de Rebuild, con voltereta, agarre de barandillas y disparo en primera persona.
 
-[**Descargar MGS_Rebuild_PAL.zip**](https://github.com/jefazo2k5/MGS-TTS-PSX-audio-spanish-/releases/download/v13.6-rc1/MGS_Rebuild_PAL.zip) · Windows x64 · 10,9 MiB · [Notas de la versión 13.6 RC1](https://github.com/jefazo2k5/MGS-TTS-PSX-audio-spanish-/releases/tag/v13.6-rc1)
+[**Descargar MGS_Rebuild_PAL_13_6_RC2.zip**](https://github.com/jefazo2k5/MGS-TTS-PSX-audio-spanish-/releases/download/v13.6-rc2/MGS_Rebuild_PAL_13_6_RC2.zip) · Windows x64 · 10,9 MiB · [Notas de la versión 13.6 RC2](https://github.com/jefazo2k5/MGS-TTS-PSX-audio-spanish-/releases/tag/v13.6-rc2)
 
 ## Cómo jugar
 
@@ -17,6 +17,8 @@
 
 Usa Windows 10 u 11 de 64 bits. Reserva unos **40 GB libres** además de los discos. Para conservar el vídeo de PlayStation usa CUE con BIN de 2352 bytes por sector. La primera instalación requiere Internet para descargar el motor, las herramientas de compilación y el modelo de separación de audio. Windows puede pedir permisos de administrador.
 
+**Si se interrumpió la instalación**, conserva la carpeta del intento anterior. Abre el nuevo **JUGAR.cmd**, pulsa **Reanudar instalación…** y selecciona la carpeta cuyo nombre empieza por `rb-`. Revisa las rutas y pulsa **Continuar**. El instalador recupera el audio compatible y trabaja en una carpeta nueva.
+
 **Si ya jugabas a Rebuild**, elige una carpeta nueva y guarda una copia de tu tarjeta de memoria. Continúa desde una partida normal guardada con Mei Ling. Los estados rápidos de otras versiones son incompatibles.
 
 ## Música opcional
@@ -27,9 +29,13 @@ Si ya tienes una copia PAL compatible con la música aplicada, conserva los DVD 
 
 La detección es experimental. Examina las pistas estéreo numeradas del 0000 al 0199 y excluye las voces identificadas. No lee archivos xdelta, bancos de música ni imágenes de otras regiones. Si no encuentra coincidencias, conserva el audio del DVD. La compatibilidad con el paquete de AfroJack X está pendiente de verificación. Ni el parche ni la música se distribuyen aquí.
 
-## Versión de prueba
+## Versión de prueba 13.6 RC2
 
-Esta edición adapta los tiempos de juego a **60 Hz** y sincroniza los subtítulos del códec con las voces de PlayStation. Algunos diálogos exclusivos de GameCube conservan su audio original.
+La RC2 corrige el error de percepción de guardias que interrumpía la instalación a **60 Hz**. El instalador comprueba ahora esos ajustes antes de procesar el audio.
+
+La pantalla de fin de partida utiliza el trazado de las letras y las opciones CONTINUE y EXIT del primer CD español de PlayStation. El motor de GameCube gestiona la selección y la continuación de la partida.
+
+Los subtítulos del códec se sincronizan con las voces de PlayStation. Algunos diálogos exclusivos de GameCube conservan su audio original.
 
 Se han comprobado la generación de código PAL, los enlaces del códec y las reglas de combate. Quedan pendientes la instalación completa en Windows, la estabilidad de los 60 Hz en partida y la revisión audiovisual de ambos DVD.
 
@@ -38,6 +44,7 @@ Se han comprobado la generación de código PAL, los enlaces del códec y las re
 - **jefazo2k5** · adaptación al castellano, guiones, jugabilidad y montaje de las cinemáticas.
 - **rengardev** · [Twin Snakes Recomp 1.2.0](https://github.com/gminustwo/mgs-snakes/tree/v1.2.0).
 - **Rickubik** · [temporización PAL y funcionamiento del fin de partida](https://github.com/Rickubik/Rickubik-TwinSnakes-PC).
+- **FoxdieTeam** · [documentación técnica del fin de partida de PlayStation](https://github.com/FoxdieTeam/mgs_reversing/blob/6bc7139fc01dddbfdcf90b64d928dfe5319440e8/source/game/over.c).
 - **AfroJack X** · [Classic OST Mod](https://www.youtube.com/watch?v=W5DZPLZx6s4).
 - [Ultimate Vocal Remover](https://github.com/Anjok07/ultimatevocalremovergui) y los autores de MDX-Net · separación de voces.
 
@@ -50,10 +57,10 @@ Proyecto independiente. El paquete contiene las herramientas de instalación. El
 <details>
 <summary>Verificar la descarga</summary>
 
-SHA-256 de <code>MGS_Rebuild_PAL.zip</code>
+SHA-256 de <code>MGS_Rebuild_PAL_13_6_RC2.zip</code>
 
 ```text
-bbc09353904e7b3227bc0f55bd92c4bc47be387864c63fe9173735ae229020d2
+80dd9db0bf2ecd2df1676b90a71044aa69bff32f116a16215769e339b0d5ccbb
 ```
 
 </details>

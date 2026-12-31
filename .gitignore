@@ -51,3 +51,7 @@
 rb-*/
 MGS-Jugabilidad-PSX-*/
 __pycache__/
+
+!/Inicio.ps1
+!/JUGAR.cmd.in
+!/Datos/src/pal60/*.txt

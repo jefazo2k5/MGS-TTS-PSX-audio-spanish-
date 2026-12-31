@@ -1,0 +1,12 @@
+@echo off
+setlocal EnableExtensions DisableDelayedExpansion
+title Metal Gear Solid - Rebuild PAL
+set "RB_SOURCE=%~f0"
+"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoLogo -NoProfile -STA -ExecutionPolicy Bypass -Command "$ErrorActionPreference='Stop'; $s=[IO.File]::ReadAllText($env:RB_SOURCE); $a=$s.IndexOf('#INICIO'+'_PS'); $b=$s.IndexOf('#FINAL'+'_PS'); if($a -lt 0 -or $b -le $a){throw 'JUGAR.cmd incompleto'}; & ([scriptblock]::Create($s.Substring($a,$b-$a)))"
+set "rc=%errorlevel%"
+if not "%rc%"=="0" pause
+exit /b %rc%
+#INICIO_PS
+@POWERSHELL@
+#FINAL_PS
+:DATOS_ZIP:

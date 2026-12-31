@@ -52,6 +52,10 @@ def comprobar(directorio):
         path=raiz/name
         exigir(path.is_file() and path.stat().st_size>0,'Falta '+name)
     tabla=(raiz/'table.cpp').read_bytes()
+    for addr in ('7F3434CC','7F3439E8'):
+        exigir(('f_'+addr+'_orig}').encode() in tabla,'Falta el actor de fin de partida '+addr)
+    eventos=Path(__file__).with_name('pal60')/'eventos.txt'
+    pendientes={line.split(maxsplit=3)[3].encode() for line in eventos.read_text('utf8').splitlines()}
     nombres=re.findall(rb'\{0x([A-F0-9]{8})u, f_\1\}',tabla)
     indices={k.decode():i for i,k in enumerate(nombres)}
     funciones=(raiz/'functions.txt').read_bytes()
@@ -65,6 +69,7 @@ def comprobar(directorio):
     entradas={};llamadas={}
     for i in range(96):
         d=(raiz/f'code_{i:03}.cpp').read_bytes()
+        pendientes={e for e in pendientes if e not in d}
         for addr,idx in inicio.findall(d):
             a=addr.decode()
             if a in HOOKS:
@@ -76,4 +81,5 @@ def comprobar(directorio):
             llamadas[k]=i
     exigir(set(entradas)==set(HOOKS),'No se ejecutaría el código adaptado '+str(sorted(set(HOOKS)-entradas.keys())))
     exigir(set(llamadas)==set(RUTAS),'Sin retorno para '+', '.join(RUTAS[k][1] for k in RUTAS if k not in llamadas))
+    exigir(not pendientes,'Eventos de 60 Hz ausentes')
     return dict(funciones=len(indices),entradas=entradas,retornos=llamadas)

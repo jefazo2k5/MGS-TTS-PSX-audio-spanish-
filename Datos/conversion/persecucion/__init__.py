@@ -66,4 +66,4 @@ def preparar(ps1,ps2):
     a,b = _cd(ps1),_cd(ps2)
     need(a==b and PERFIL==CICLOS_H and SALAS=={k:v['perdida_guardia'] for k,v in a.items()},
          'Perfiles de persecución incompatibles con la edición PAL')
-    return dict(salas=a,hz_psx=25,hz_pal=50)
+    return dict(salas=a,hz_psx=25,hz_pal=60)

@@ -21,8 +21,8 @@ inline void ajustar(const Ctx& c, u32 addr) {
     if ((slot != globales && slot != 0x805680f8u) ||
         peekGuest32(0x805a0c20u) != precaucion ||
         (peekGuest32(slot + 320u) & 0xffffu) != 2u ||
-        peekGuest32(director + 32u) >= 853u ||
-        peekGuest32(director + 60u) != 1000u) return;
+        peekGuest32(director + 32u) >= 1024u ||
+        peekGuest32(director + 60u) != 1200u) return;
     wr32(director + 60u, espera);
 }
 }

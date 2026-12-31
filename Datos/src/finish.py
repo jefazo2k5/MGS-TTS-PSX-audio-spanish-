@@ -35,9 +35,9 @@ def audit(dest,build):
        len(info['pruebas_guardias'])==2 and [len(d) for d in info['pruebas_guardias']]==[8,4] and
        all(x['casos']==40 for d in info['pruebas_guardias'] for x in d.values()),'Faltan pruebas de combate')
  check(len(info['persecucion']['salas'])==10 and
-       info['persecucion']['salas']['area01a']['ciclos_guardia']==128 and
-       info['alerta']['ciclos_totales_libres']==600 and
-       info['desnivel']['pasos']==[-12,-20,-28,-36,-44,-52,-60,-68] and
+       info['persecucion']['salas']['area01a']['ciclos_guardia']==154 and
+       info['alerta']['ciclos_totales_libres']==720 and
+       info['desnivel']['pasos']==[-9, -15, -21, -26, -32, -37, -43, -48] and
        len(info['movimiento']['acciones'])==19 and len(info['movimiento']['equipo'])==10 and
        [sum(x['ubicaciones'] for x in d.values()) for d in info['pruebas_guardias']]==[183,84] and
        [(x['dvd'],x['peticiones']) for x in info['barandillas']]==[(1,108),(2,114)],
@@ -120,6 +120,6 @@ def audit(dest,build):
  agacharse='7F3C7000' in motor['entradas']
  evasion='7F21600C' in motor['entradas']
  pendientes=resumen(dest,agacharse,evasion)
- ps.jwrite(dest/'INSTALACION_OK.json',dict(estado='COMPILADO_SIN_PRUEBA_EN_PARTIDA',edicion=13,build=5,subtitulos_codec=rotulos,wolf_dvd1=True,recomp=VERSION,commit=COMMIT,game_over_por_dvd=finales,demo_automatica=verificacion_demo,pal_hz=50,labios=labios,entradas_comprobadas=len(motor['entradas']),retornos_comprobados=len(motor['retornos']),consulta_agacharse=agacharse,ajuste_evasion=evasion,llamadas_pendientes=pendientes,referencias_radio=len(programas),intervenciones_con_acceso_secundario=pendientes_rama,acceso_secundario_torre_confirmado=torres[0]["activacion_confirmada"],videos_psx=len(info['activos']),codec_base=987,wav_base=952,pausas_psx=2,discovery=bool(vr.get("instalada")),streams_revisados=len(plan),streams_instalados=sum(r[1] for r in rows),acciones=counts,exe=discs.digest(game/'mgs_snakes.exe')))
+ ps.jwrite(dest/'INSTALACION_OK.json',dict(estado='COMPILADO_SIN_PRUEBA_EN_PARTIDA',edicion=13,build=6,subtitulos_codec=rotulos,wolf_dvd1=True,recomp=VERSION,commit=COMMIT,game_over_por_dvd=finales,demo_automatica=verificacion_demo,pal_hz=60,labios=labios,entradas_comprobadas=len(motor['entradas']),retornos_comprobados=len(motor['retornos']),consulta_agacharse=agacharse,ajuste_evasion=evasion,llamadas_pendientes=pendientes,referencias_radio=len(programas),intervenciones_con_acceso_secundario=pendientes_rama,acceso_secundario_torre_confirmado=torres[0]["activacion_confirmada"],videos_psx=len(info['activos']),codec_base=987,wav_base=952,pausas_psx=2,discovery=bool(vr.get("instalada")),streams_revisados=len(plan),streams_instalados=sum(r[1] for r in rows),acciones=counts,exe=discs.digest(game/'mgs_snakes.exe')))
  (dest/'python.txt').write_text(sys.executable,encoding='utf8')
 if __name__=='__main__':audit(*map(Path,sys.argv[1:]))

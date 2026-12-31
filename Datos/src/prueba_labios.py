@@ -22,11 +22,11 @@ def probar():
         assert pal.paginas(p) == pal.paginas(original)
         cierre,actores = pal.comprobar_gestos(p,s)
         if s == 0x4D6:
-            assert pal.ms_pal(cierre) == 41480 and actores == 2
+            assert pal.ms_pal(cierre) == 41483 and actores == 2
         if s == 0x3552:
-            assert pal.ms_pal(cierre) == 119720
+            assert pal.ms_pal(cierre) == 119717
     assert ampliadas == pal.LARGAS
-    assert [pal.ms_pal(x) for x in (451,452,1279,1280)] == [20300,20720,58640,59100]
+    assert [pal.ms_pal(x) for x in (451,452,1279,1280)] == [20300,20717,58633,58667]
     print('Códec PAL OK · 987 pistas base, 9 continuaciones y los dos cambios del reloj.')
 
 

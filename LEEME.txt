@@ -1,48 +1,7 @@
-﻿MGS REBUILD PAL 13 UVR2 + Colas + GO  ·  WINDOWS X64
-Recomp 1.2.0 · RC1 Build05 de prueba. Pendiente de prueba completa en Windows.
+Metal Gear Solid · The Twin Snakes
+Rebuild PAL para Windows
 
-Usa una carpeta nueva. Conserva la instalación anterior, tus DEMO, texturas y
-partidas. No reemplaces el motor castellano por el ejecutable oficial. El códec
-necesita el mezclador integrado. Los lanzadores comprueban la huella del motor.
-Para continuar una partida usa un guardado normal de Mei Ling con copia de
-seguridad de la tarjeta. Los estados rápidos dependen de la compilación.
-
-Subtítulos del códec. El instalador ajusta los tiempos de lectura en 535
-pistas. No ejecutes el parche de subtítulos anterior sobre esta instalación.
-Consulta RESULTADO.txt para ver el recuento al terminar.
-
-Wolf y puertas. Se integran el regreso a las cuevas y la captura tras
-el primer duelo. Se mantiene la tarjeta automática con sus niveles.
-Para probar usa JUGAR_MIXTO_CON_REGISTRO.cmd y carga con Mei Ling antes
-de la emboscada. Consulta README.md para conocer las dos rutas de prueba.
-No necesitas los lanzadores de pruebas anteriores en esta Build05.
-
-Si el CUE busca un archivo que falta, selecciona el BIN de datos de ese CD.
-
-Game Over en castellano y finales de voz. Usa DVD originales para el montaje automático.
-Las pistas personales y las ya inyectadas se respetan. Se conserva la caída
-natural de la grabación si hay margen antes de la siguiente intervención.
-Consulta Revision_DEMO/Colas.csv para ver las decisiones de cada escena.
-
-El instalador comprueba 19 parejas de Game Over en cada DVD, respeta las
-pistas personalizadas y mantiene intacta la introducción instrumental 0200.
-Al terminar, GAME_OVER.json indica el resultado de cada pareja. El mod
-GameOver_PSX_ES se puede desactivar sin afectar al resto del doblaje.
-
-1. Extrae todo el ZIP en una ruta corta y abre INSTALAR.cmd.
-2. Selecciona CD 1 y CD 2 de Metal Gear Solid en castellano, DVD 1 y DVD 2
-   de The Twin Snakes PAL GGSPA4 revisión 0 y una carpeta de destino.
-3. Pulsa Instalar. Se descargarán las herramientas, el modelo de audio y
-   el motor. UVR MDX-Net Inst HQ 5 separa el fondo de GameCube y las
-   voces de PSX. Los textos y las grabaciones se procesan en tu equipo.
-4. Abre MGS-Jugabilidad-PSX-13-UVR2-Colas-GO-R120 y ejecuta JUGAR_MIXTO.cmd.
-
-INSTALAR.cmd aplica los cortes y ajusta la duración sin cambiar el tono.
-INSTALAR_1X.cmd conserva la velocidad del habla y deja más frases sin insertar.
-Si se interrumpe el proceso, abre REANUDAR.cmd y elige su carpeta rb-XXXXXXXX.
-
-Reserva unos 40 GB libres y mantén la conexión durante la instalación.
-Para vídeo XA de PSX usa un BIN de 2352 bytes por sector o su CUE.
-Consulta README.md para conocer los requisitos, el alcance y las limitaciones.
-
-Conserva en privado la carpeta instalada, los informes y la carpeta temporal.
+Abre JUGAR.cmd en la carpeta donde extrajiste el ZIP.
+La primera vez, elige los dos CD españoles de PlayStation, los dos DVD PAL de GameCube y una carpeta de destino nueva.
+Conserva las imágenes de GameCube en sus rutas. Para volver a jugar abre el mismo JUGAR.cmd.
+Consulta README.md para conocer los requisitos y las opciones de audio.

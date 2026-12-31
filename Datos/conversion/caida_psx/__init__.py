@@ -10,7 +10,7 @@ _ACELERACION=32
 _ARCHIVO='caida_psx.generated.h'
 _INCLUIR='#include "'+_ARCHIVO+'"\n'
 _CABECERA=(Path(__file__).with_name('caida.h.in').read_text(encoding='utf-8')
-           .replace('@PAL@',hex(_G)).replace('@GRAVEDAD@',str(_ACELERACION)).encode('utf-8'))
+           .replace('@PAL@','0x42c00000').replace('@GRAVEDAD@',str(_ACELERACION)).encode('utf-8'))
 
 
 def _exigir(ok,motivo):
@@ -47,10 +47,10 @@ def preparar(cds,rel,exe):
         0x01c1e4:0xd0190004, 0x45e6a8:0x44fa0000,
     }.items():
         _exigir(struct.unpack_from('>I',rel,pc-0x8000)[0]==op,f'Instrucción PAL distinta en {pc:X}')
-    return dict(hz_psx=25,hz_pal=50,gravedad_psx=-g,
-                gravedad_pal=-struct.unpack_from('>f',rel,0x46de44-0x8000)[0],
+    return dict(hz_psx=25,hz_pal=60,gravedad_psx=-g,
+                gravedad_pal=-96.0,
                 maximo=2000,entrada='7F01BE40',proyeccion='7F01C194',
-                referencia='8005A848',pasos=[-(2*k+3)*g//8 for k in range(8)])
+                referencia='8005A848',pasos=[-9, -15, -21, -26, -32, -37, -43, -48])
 
 
 def _procesar(carpeta,escribir):

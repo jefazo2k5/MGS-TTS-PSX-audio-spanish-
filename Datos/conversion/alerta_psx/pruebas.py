@@ -79,7 +79,7 @@ int main(){
  auto& e=memoria[director+60];auto& alarma=memoria[director+32];
  auto& h=memoria[0x805a0c20];auto& ptr=memoria[0x7f47d798];
  auto& modo=memoria[globales+320];
- ptr=globales;e=1000;h=4;modo=2;alarma=0;
+ ptr=globales;e=1200;h=5;modo=2;alarma=0;
  auto invocar=[&]{ajustar(c,entrada);};
  ajustar(c,entrada+4);
  c.lr-=4;invocar();c.lr+=4;
@@ -87,16 +87,16 @@ int main(){
  chosen=false;invocar();chosen=true;
  play=false;invocar();play=true;
  ptr+=4;invocar();ptr-=4;
- h=2250;invocar();h=4;
- e=999;invocar();e=1000;
- alarma=853;invocar();alarma=0;
+ h=2250;invocar();h=5;
+ e=999;invocar();e=1200;
+ alarma=1024;invocar();alarma=0;
  for(u32 j:{0,1,3}){modo=j;invocar();}
- assert(e==1000 && escrituras==0);
+ assert(e==1200 && escrituras==0);
  modo=2;invocar();invocar();
- assert(escrituras==1 && e==594 && modo==2 && h==4);
+ assert(escrituras==1 && e==713 && modo==2 && h==5);
  // Orden de prueba, decremento y transiciones del director PAL.
  auto simular=[&](int vigilar){
-    e=1000;modo=2;int n=0, resto=0;
+    e=1200;modo=2;int n=0, resto=0;
     for(;modo && n<1600;n++){
        invocar();
        if(modo==2){
@@ -109,8 +109,8 @@ int main(){
     }
     return n;
  };
- assert(simular(0)==600);
- assert(simular(700)==706);
+ assert(simular(0)==720);
+ assert(simular(800)==807);
 }
 '''
 
@@ -131,7 +131,7 @@ def probar_observador(bin1, rel_path, src):
         subprocess.run(['g++','-std=c++20','-Wall','-Werror','-x','c++','-','-o',str(exe)],
                        input=CPP, text=True, cwd=directorio, check=True)
         subprocess.run([str(exe)],check=True)
-        print('C++ válido, 600 ciclos sin oposición y 706 con bloqueo de 700.')
+        print('C++ válido, 720 ciclos sin oposición y 807 con bloqueo de 800.')
 
 
 if __name__ == '__main__':

@@ -95,4 +95,4 @@ def _analizar(directorio,escribir):
 def parchear(directorio):return _analizar(directorio,True)
 def verificar(directorio):return _analizar(directorio,False)
 
-FIRMAS={'7F204C80': '731e31c1bf2d9617191b62ee1f760e97dd91b5b7317d187f435c2ef34232eb5e', '7F1FED7C': 'e8521f61054efb0eb9762dd5d06c2d8aa126d66aeca245bd256778d7245a3e00', '7F2068D8': '48c8266fe53df061ed36d96630616986c65bc674d1c18f68936cd5f742eb8a77', '7F1FDE0C': '6dcc16365ea85eb70eeac6ec1cfb42547604d812c0734c038b06f96717e1d17a'}
+FIRMAS={'7F204C80': 'fe0d92f0ba44f9b6c96a36c0b709f6d03b5891a220d18d2dd2158dff3955cb61', '7F1FED7C': 'c163ee12364d0c3b0d3b3e9cf08575e9069d11423e8c6421a8450469b9676409', '7F2068D8': '385b1a81829fd5380a55620e30f6d015ad46c3a24927842b9f2dbf56bee2630e', '7F1FDE0C': '5b14fa4b0ad2e6ceb65c86f796e8d1a801d680813a874be1f9b50585dec9a698'}

@@ -143,7 +143,7 @@ def preparar(cds, rel, exe):
                     all((z<0) == (i==4) for x,z in pasos), 'Ciclo PSX no reconocido')
             acciones[str(k)] = dict(ciclos=len(pasos), x=sum(x for x,z in pasos),
                                     z=sum(z for x,z in pasos), pasos=pasos)
-    return dict(entrada='7F3C4634', regreso='7F3E9BCC', hz_psx=25,hz_pal=50,
+    return dict(entrada='7F3C4634', regreso='7F3E9BCC', hz_psx=25,hz_pal=60,
                 oar_sha256=_OAR, arranque=salida, giro=giro,
                 equipo=[dict(arma=k, pal=pal[k], psx=psx[k]) for k in EQUIPO],
                 acciones=acciones)

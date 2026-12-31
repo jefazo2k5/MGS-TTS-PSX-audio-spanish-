@@ -92,13 +92,13 @@ def preparar(cds, rel, exe):
                 dano_psx=[64,96,128,128], dano_gc=[25,25,38,50,50],
                 chaleco_gc=[13,13,19,25,25], racion_psx=[384,256,256,256],
                 racion_gc=[150,150,100,100,100], invulnerabilidad_psx=[32,24],
-                invulnerabilidad_gc=[64,48], alcance=10000, velocidad_psx=750,
+                invulnerabilidad_gc=[77,58], alcance=10000, velocidad_psx=750,
                 velocidad_gc=313*6//5,
                 cuerpo_a_cuerpo=dict(psx=32,pal=13,zonas=zonas,origen=dict(patrullas)),
                 jugador=dict(armas=['SOCOM','FA-MAS','FA-MAS final','PSG1'],
                              alcance=[10000,10000,10000,100000],
                              velocidad_psx=[5000,5000,750,5000],
-                             velocidad_gc=[2500,2500,375,2500]))
+                             velocidad_gc=[2084,2084,313,2084]))
 
 
 _CABECERA = '''#pragma once
@@ -131,7 +131,7 @@ inline void disparo(const u8* m, u32 flags, u32 dano, u32& alcance, u32& velocid
     if ((flags&0xA200u)!=0x200u || (dano!=5 && dano!=10) || alcance!=20000 ||
         velocidad!=1000 || !dificultad(m)) return;
     alcance=10000;
-    velocidad=313; // GGSPA4 7F3A8038..804C aplica 6/5 entero. Dos pasos de 375 por paso PSX.
+    velocidad=313; // GGSPA4 7F3A8038..804C aplica 5/5 a 60 Hz.
 }
 inline void jugador(const u8* m, u32 retorno, u32 flags, u32 lado, u32 arma,
                     u32& alcance, u32& velocidad) {
@@ -222,7 +222,8 @@ for fn,pc,t in [('7F3E3A44','7F3E3C54',64), ('7F3E3C98','7F3E3D64',64),
                 ('7F3E3DBC','7F3E3EB0',64), ('7F3E3ED8','7F3E4500',64),
                 ('7F3E460C','7F3E4788',48), ('7F3E47B8','7F3E492C',48),
                 ('7F3CD290','7F3CDD70',64)]:
-    v='64' if pc=='7F3CDD70' else '32'
+    v='78' if pc=='7F3CDD70' else '3C'
+    t=round(t*60/50)
     guard='(r27 & 0x8000u) && ' if pc=='7F3CDD70' else ''
     _PUNTOS.append((fn,pc,'388000'+v,'r4 = 0x000000'+v+'u;',
                     f'if ({guard}danospsx::dificultad(m,r3)) r4 = {t}u;',False))
@@ -231,17 +232,17 @@ _HEADER = 'danos_psx.generated.h'
 _INCLUDE = '#include "' + _HEADER + '"\n'
 _FIRMAS = {
     '7F1D0320': 'c5127e21054e2b5fd453c505e8a6c1bda6250e7a38dd40f6a647dffa114bcc3c',
-    '7F3E3A44': '172a5226418f979cd29b220797da89430f56dd9bcb97baf3fa9c4b9105fac99d',
-    '7F3E3C98': '72153abe26903e01a414d7a7c6594734cc3962b514914a4d7627f5f6a9572b5e',
-    '7F3E3DBC': '6de1ca78644bddedb8ff8973adf881f5327d8d720f0eee55ccc53792946526a8',
-    '7F3E3ED8': '94f6d8565435dfac16251dbc4ff3f401bcdc0ca6a66ede94bf83d16f18ebab6e',
-    '7F3A7FD8': '2e43ff2580f0968de3e42d05cfe5427e5cc4fddf45a1cdeda10f258fc5b51218',
-    '7F3E854C': 'fa9bbc1c562f62d66cf42f33001c6c125ac6c462eb5b58d7eb7c66306384694c',
-    '7F3E47B8': '9025569f42e70ec160a428bc54c3489b3d5b4bf69e2d0ff1c928fa8565cf823f',
-    '7F3E460C': 'c47c9653bc9d1a60e9cb545dae34ada3a535809b7c47be2622ad6831414c4f22',
-    '7F3CC924': '506c65446b80b218a61efc3239857d4fbae53bb912355f6cc407107132ebf2e3',
-    '7F3CD290': 'dc1050bda924c8202981f63eba9d1ad27af1b917dd55f9d2366d2d969fe5928e',
-    '7F279F6C': '49280f46836a4d5ff2a18c665c55f9e206784af6f2355ed5ba8da7ef74eb6859',
+    '7F3E3A44': '3626ef02bc54dafb5a7563f2ef8050254798e328a1dcfb0e9576066a58ba89ab',
+    '7F3E3C98': 'd44526981977bc9664c33579a9235606e03233ad693ffd001f31b743c77fc327',
+    '7F3E3DBC': '56ef10d33b019b8b03450d0805d125d5ee4c5f8703f819ea708e0b053793090d',
+    '7F3E3ED8': '0e7a0e9fe4ced4449b6963c83ecd7bd3c65008505b895e22476613a8110bfa48',
+    '7F3A7FD8': '836f674981e38a02ca9c0cbce5680257121e5ea931fd637b2cddbc063ff518b7',
+    '7F3E854C': 'f332c58bda082dc494bb5df08f7fc3461c6f13a7944ca735900f3de8dfe19e40',
+    '7F3E47B8': '13b8a514d3b306e20a865907c02bdd797f544298da7ebb2eb015b9063b876251',
+    '7F3E460C': '1fb70074736e70d6d84ea3b33ae9a089ce7ad78b18608b9d4339e61de7044ac4',
+    '7F3CC924': '78c9567196003a3e72aeb02607058d95ff363b22c14e362b5ea285d69c149839',
+    '7F3CD290': 'dc60a40f1ecdd5ac79f52e26681bc3715b3b3a21274fee6c46c6b1ebe2e3a4f7',
+    '7F279F6C': '2b8f43bdb2fe8ebf5a5b32538e57ace5af6452a6111d0595f61d586b67194add',
 }
 
 

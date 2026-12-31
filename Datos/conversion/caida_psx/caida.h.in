@@ -28,7 +28,7 @@ inline double proyectar(u32 ctrl, int previo, double pal, double limite, double 
     bool abriendo=false;
     if (hudWindowSide(&abriendo) || abriendo) return pal;
     const u32 tick=peekGuest32(s+2640), mando=peekGuest32(s+3980), pad=peekGuest32(s+2764);
-    if (!tick || peekGuest32(s+2632)!=6u*tick || peekGuest32(s+2636)!=tick-1 ||
+    if (!tick || peekGuest32(s+2632)!=5u*tick || peekGuest32(s+2636)!=tick-1 ||
         mando>3 || pad!=0x7f47d860u+44*mando || !(peekGuest32(pad+4)&0xf000u)) return pal;
     const u32 dir=peekGuest32(s+1024);
     if (dir>=4096 || (peekGuest32(pad+16)>>16)!=dir) return pal;
@@ -49,9 +49,8 @@ inline double proyectar(u32 ctrl, int previo, double pal, double limite, double 
 
     // 7F3EA1E4 subtracts g from the previous vertical step after each
     // update. A 25 Hz PSX drop after k updates is 32*k*(k+1)/2.
-    // Sample that same parabola at k=n/2, in 50 Hz PAL updates.
-    // The successive distances are 12,20,28,36,... so each pair
-    // covers exactly one PSX step (32,64,96,...).
+    // Sample that same parabola at k=5n/12. Round cumulative height, never each individual step.
+    // After 12 updates the trajectory spans exactly five PSX steps.
     constexpr float g=std::bit_cast<float>(@PAL@u);
     constexpr int gravedad=@GRAVEDAD@;
     const float y=real(s+68), v=real(s+84);
@@ -61,8 +60,8 @@ inline double proyectar(u32 ctrl, int previo, double pal, double limite, double 
     // and distance from that floor must match the preceding free-fall path.
     const double salida=real(0x805b0a60u);
     int bajado=0, anterior=0;
-    for (u32 n=1;n<=24 && n<=tick;++n) {
-        const int paso=(2*int(n)+1)*gravedad/8;
+    for (u32 n=1;n<=29 && n<=tick;++n) {
+        const int paso=(gravedad*int(5*n*(5*n+12))+144)/288-bajado;
         if (-float(anterior)-g==v) {
             // Do not join a fall already in progress, a change of floor,
             // or a trajectory whose velocity was altered by an impulse.

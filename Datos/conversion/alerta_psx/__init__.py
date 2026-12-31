@@ -12,7 +12,7 @@ import sigilo
 # 5 unidades en GCX -> (5 * 5 + 1) // 6 en el REL PAL. Se necesitan
 # cuatro ciclos para que el denominador del HUD y sus cuartos sean positivos.
 H = 5
-CICLOS_H = (H * 5 + 1) // 6
+CICLOS_H = H  # a 60 Hz cada unidad GCX corresponde a un ciclo
 NATIVO = 2700
 CAMPO = '110000c0'
 _SALAS = {s: ('s15c' if ps == 's15a' else ps) for s, (ps, _) in sigilo.SALAS.items()}
@@ -74,7 +74,7 @@ def preparar(ps1, ps2):
     need(a == b and len({r['ciclos_psx'] for r in a.values()}) == 1,
          'Los directores PSX tienen temporizadores distintos')
     _perfiles = a
-    return dict(salas=a, precaucion_pal=CICLOS_H, precaucion_anterior=(5*NATIVO+1)//6)
+    return dict(salas=a, precaucion_pal=CICLOS_H, precaucion_anterior=NATIVO)
 
 
 def _locales(main):
@@ -226,7 +226,7 @@ def crear_cabecera(cd1, runtime, src):
         need(len(candidatos) == 1, 'No se encontró el ejecutable español de PSX')
         hz = _cadencia(im.read(*candidatos[0]))
     psx = _perfiles['area01a']['ciclos_psx']
-    total = psx * 50 // hz
+    total = round(psx * 60 / hz)
     # En ambos estados de PAL el test de cero precede al decremento. Hay
     # una actualización extra al pasar a precaución y otra al salir de ella.
     espera = total - CICLOS_H - 2
@@ -234,5 +234,5 @@ def crear_cabecera(cd1, runtime, src):
     texto = Path(__file__).with_name('alerta.h.in').read_text('ascii')
     header = texto.replace('@ESPERA@', str(espera)).replace('@PRECAUCION@', str(CICLOS_H))
     (Path(src)/'source/alerta_psx.generated.h').write_bytes(header.encode('ascii'))
-    return dict(entrada='7F21600C', regreso='7F216E9C', ciclos_psx=psx, hz_psx=hz, hz_pal=50,
+    return dict(entrada='7F21600C', regreso='7F216E9C', ciclos_psx=psx, hz_psx=hz, hz_pal=60,
                 contador_evasion=espera, contador_precaucion=CICLOS_H, ciclos_totales_libres=total)

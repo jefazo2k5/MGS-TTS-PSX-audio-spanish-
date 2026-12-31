@@ -10,7 +10,7 @@ Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 [Windows.Forms.Application]::EnableVisualStyles()
 
-$editionDir = 'MGS-Jugabilidad-PSX-13-UVR2-Colas-GO-R120'
+$editionDir = 'MGS_Rebuild_PAL'
 $discTitles = @('PSX · CD 1','PSX · CD 2','GameCube · DVD 1','GameCube · DVD 2','Destino')
 $psFilter = 'PlayStation en castellano|*.cue;*.bin;*.iso'
 $gcFilter = 'GameCube GGSPA4 PAL rev. 0|*.iso;*.gcm'
@@ -56,7 +56,7 @@ function Resolve-SetupPaths([string[]]$Values) {
 function Show-SetupWindow([string[]]$Initial) {
     $form = New-Object Windows.Forms.Form
     $form.SuspendLayout()
-    $form.Text = 'MGS Rebuild PAL  ·  13 UVR2 + Colas + GO · R1.2.0 · Build05'
+    $form.Text = 'Metal Gear Solid · Rebuild PAL'
     $form.Font = New-Object Drawing.Font('Segoe UI',10)
     $form.StartPosition = 'CenterScreen'
     $form.AutoScaleMode = 'Dpi'
@@ -76,7 +76,7 @@ function Show-SetupWindow([string[]]$Initial) {
         $form.Controls.Add($label)
         return $label
     }
-    $head = Add-FormLabel 'Rebuild PAL 13 · Recomp 1.2.0 · Pruebas' 24 16 745 40
+    $head = Add-FormLabel 'The Twin Snakes  ·  Rebuild PAL' 24 16 745 40
     $head.ForeColor = $accent
     $head.Font = New-Object Drawing.Font('Segoe UI',17,[Drawing.FontStyle]::Bold)
     $hintText=if ($demoMode -eq '1x') {
@@ -113,7 +113,29 @@ function Show-SetupWindow([string[]]$Initial) {
         })
         $form.Controls.Add($browse)
     }
-    $output = Add-FormLabel "Se creará la carpeta $editionDir dentro del destino." 26 333 750 25
+    $script:musicFiles=@()
+    $output = Add-FormLabel "Se creará $editionDir en el destino." 26 333 413 25
+    $music=New-Object Windows.Forms.Button
+    $music.Text='Música externa (opcional)…'
+    $music.SetBounds(439,330,337,31)
+    $music.Add_Click({
+        $dialog=New-Object Windows.Forms.OpenFileDialog
+        try {
+            $dialog.Title='Selecciona una o dos copias PAL con el mod musical aplicado'
+            $dialog.Filter=$gcFilter
+            $dialog.Multiselect=$true
+            if ($dialog.ShowDialog($form) -eq 'OK') {
+                if ($dialog.FileNames.Count -gt 2) {
+                    $warning.Text='Elige como máximo dos imágenes musicales.'
+                    return
+                }
+                $script:musicFiles=@($dialog.FileNames)
+                $music.Text="Música de $($script:musicFiles.Count) DVD · Cambiar…"
+                $warning.Text=''
+            }
+        } finally { $dialog.Dispose() }
+    })
+    $form.Controls.Add($music)
     $output.ForeColor = $accent
     $terms = Add-FormLabel $notice 26 369 750 85
     $terms.Font = New-Object Drawing.Font('Segoe UI',9)
@@ -336,7 +358,7 @@ try {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'conversion') -Destination (Join-Path $work 'conversion') -Recurse
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'src') -Destination $src -Recurse
     End-Phase 'Preparacion'
-    Write-Host '[1/5] Edición 13 UVR2 + Colas + GO · Verificando discos, voces STREAM y sincronizacion del codec'
+    Write-Host '[1/5] Verificando discos, voces STREAM y sincronizacion del codec'
     & $python -B -u (Join-Path $src 'preflight.py') $cd1 $cd2 $dvd1 $dvd2
     Assert-Exit 'Verificacion de discos'
     & $python -B -u "$src\prueba_montaje.py" --recetas "$PSScriptRoot\Recetas"
@@ -433,11 +455,13 @@ try {
         Assert-Exit 'Historia, voces, sincronizacion y video'
         & $python -B "$src\port_s25.py" --repo $repo
         Assert-Exit 'Integracion'
+        & $python -B "$src\pal60.py" $repo
+        Assert-Exit 'Temporizacion PAL y pantalla de fin de partida'
         $tool=Join-Path $repo 'tools\build.ps1'
         $bs=[IO.File]::ReadAllText($tool).Replace('(Resolve-Path $Disc).Path','(Resolve-Path -LiteralPath $Disc).Path')
         [IO.File]::WriteAllText($tool,$bs,[Text.UTF8Encoding]::new($false))
         End-Phase 'Recursos locales'
-        Write-Host '[4/5] Compilando para PAL 50 Hz'
+        Write-Host '[4/5] Compilando Rebuild PAL a 60 Hz'
         $env:CMAKE_BUILD_PARALLEL_LEVEL=[string]$jobs
         $zdir=Join-Path $build '_deps\zlib-build'
         $originalPath=$env:Path
@@ -475,14 +499,19 @@ try {
         Copy-Item -LiteralPath $src -Destination "$local\herramientas" -Recurse
         & $python -B "$src\finish.py" $local $build
         Assert-Exit 'Auditoria final'
+        if ($script:musicFiles) {
+            $images=@($script:musicFiles)
+            & $python -B "$src\musica.py" $local $dvd1 $dvd2 @images
+            if ($LASTEXITCODE -ne 0) { Write-Warning 'No se pudo importar la música opcional.' }
+        }
         [IO.Directory]::Move($local,$dest)
     } finally {Pop-Location}
     End-Phase "Auditoria y entrega"
-    Write-Host "Instalacion terminada: $dest\JUGAR_MIXTO.cmd" -ForegroundColor Green
-    Get-Content -LiteralPath "$dest\RESULTADO.txt" -Encoding UTF8 | Write-Host
-    Write-Host "Tras probarla puedes borrar la carpeta temporal privada $work"
-    if (!$explicit) {
-        try { Start-Process -FilePath 'explorer.exe' -ArgumentList ('"'+$dest+'"') }
-        catch { Write-Host "Para jugar, abre la carpeta $dest" }
+    Write-Host "Instalación terminada en $dest" -ForegroundColor Green
+    if ($env:RB_LAUNCH_CACHE -and !$explicit) {
+        [IO.File]::WriteAllText((Join-Path $env:RB_LAUNCH_CACHE 'destino.txt'),$dest,[Text.Encoding]::UTF8)
+    } else {
+        Write-Host "Abre $dest\JUGAR_MIXTO.cmd para jugar."
     }
+    Write-Host "Tras probarla puedes borrar la carpeta temporal privada $work"
 } finally {Stop-Transcript | Out-Null}

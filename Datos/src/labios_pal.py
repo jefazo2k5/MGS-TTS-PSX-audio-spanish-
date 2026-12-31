@@ -149,9 +149,9 @@ def comprobar_gestos(p, sector):
 
 
 def ms_pal(pulso):
-    """Primer fotograma a 50 Hz en que el lector PAL alcanza este pulso."""
-    for ms in range(0, 180001, 20):
-        t = ms*300//1000
+    """Primer fotograma a 60 Hz en que el lector PAL alcanza este pulso."""
+    for t in range(0, 54001, 5):
+        ms = round(t*1000/300)
         divisor = 13.5 if t <= 6096 else 13.75 if t <= 17600 else 13.85
         if int(t/divisor) >= pulso:
             return ms
@@ -181,9 +181,9 @@ def validar(datos, tabla, vr):
             muestras[f'{s:06X}'] = ms_pal(cierre)
         cantidad += 1
         varios += int(actores >= 2)
-    exigir(cantidad == 1005+int(vr) and varios == 275+int(vr) and muestras['0004D6'] == 41480,
+    exigir(cantidad == 1005+int(vr) and varios == 275+int(vr) and muestras['0004D6'] == 41483,
            'Número de voces, cambios de interlocutor o cierre del muelle incorrectos.')
-    return dict(edicion=9, pal_hz=50, pistas=cantidad, con_varios_interlocutores=varios,
+    return dict(edicion=9, pal_hz=60, pistas=cantidad, con_varios_interlocutores=varios,
                 continuaciones=len(LARGAS), discovery=vr, cierres_simulados_ms=muestras,
                 sha256_tabla=FIRMA, sha256_vox=sha(datos))
 

@@ -49,7 +49,7 @@ def incluir(gen,rt,temp):
         for pc,codigo in mod.PUNTOS[k].items():
             previo = previo.replace('    '+mod.MARCA+pc[:8]+codigo+'\n','')
         assert previo!=actual and mod._procesar(previo,k)==actual
-        rechazo(mod._procesar,actual.replace('853u','852u',1),k)
+        rechazo(mod._procesar,actual.replace('1024u','1023u',1),k)
         procs['f_'+k]=actual
     cpu = (rt/'cpu.cpp').read_text()
     aux = [fn(cpu,k) for k in ('coldSave','coldBack','ldSlow','stSlow')]
@@ -78,7 +78,7 @@ def main(gen,rt,*cd):
         temp = Path(carpeta)
         incluir(gen,rt,temp)
         plantilla=(BASE.parents[1]/"alerta_psx/alerta.h.in").read_text("ascii")
-        (temp/"alerta_psx.generated.h").write_text(plantilla.replace("@ESPERA@", "594").replace("@PRECAUCION@", "4"),"ascii")
+        (temp/"alerta_psx.generated.h").write_text(plantilla.replace("@ESPERA@", "713").replace("@PRECAUCION@", "5"),"ascii")
         for flags in ([], ['-DR2_NO_FASTMEM=1']):
             print('Memoria',flags or 'directa',flush=True)
             comando = ['g++','-std=c++20','-O1','-Wno-attributes','-fmax-errors=6',*flags,

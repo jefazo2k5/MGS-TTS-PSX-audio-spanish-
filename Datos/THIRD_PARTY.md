@@ -24,3 +24,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
+
+## Rickubik
+
+El reloj de las cinemáticas, la tabla de temporización PAL y los puntos de intervención se adaptaron de [Rickubik-TwinSnakes-PC](https://github.com/Rickubik/Rickubik-TwinSnakes-PC/tree/0f8976d2992c7db4db4b2b4003564fbd15738da7/game). La nueva pantalla vectorial usa los estados del juego identificados en ese proyecto. Se conserva el aviso MIT en Datos/src/pal60/LICENSE.txt.

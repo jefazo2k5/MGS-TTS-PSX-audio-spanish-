@@ -57,7 +57,9 @@ def verify_sources(repo, build, disc):
     # Verificar exactamente la misma salida que preparó esta instalación.
     # El mezclador puede incluir las pausas, el epílogo y la variante VR.
     preparados=port.generar_fuentes(originales,Path(__file__).parent)
-    for name,base in originales.items():
+    from pal60 import instalar
+    preparados.update(instalar(repo,previo=preparados))
+    for name,base in {**originales,**preparados}.items():
         expected=preparados.get(name,base)
         require(normalize((repo/name).read_bytes())==normalize(expected),'Fuente PAL distinta: '+name)
     for name in port.HEADERS:

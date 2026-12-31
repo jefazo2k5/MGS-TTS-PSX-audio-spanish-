@@ -44,7 +44,7 @@ inline void ajustar(const Ctx& c, u32 addr) {
         (peekGuest32(s+2668)&0x02000010u)) return;
     const u32 estado=peekGuest32(s+2628), tick=peekGuest32(s+2640);
     if ((estado!=carrera && estado!=avance && estado!=retroceso) ||
-        !tick || peekGuest32(s+2632)!=6u*tick || peekGuest32(s+2636)!=tick-1) return;
+        !tick || peekGuest32(s+2632)!=5u*tick || peekGuest32(s+2636)!=tick-1) return;
     const u32 mando=peekGuest32(s+3980), pad=peekGuest32(s+2764);
     if (mando>3 || pad!=0x7f47d860u+44*mando || !(peekGuest32(pad+4)&0xf000u)) return;
     const u32 dir=peekGuest32(s+1024);
@@ -55,12 +55,13 @@ inline void ajustar(const Ctx& c, u32 addr) {
     if (!e || peekGuest32(s+1032)!=e->tabla) return;
     const u32 slot=peekGuest32(0x7f47d798u);
     if ((slot!=0x80566590u && slot!=0x805680f8u) || peekGuest32(slot+300)>>16!=arma) return;
-    // The guest counter survives save/restore. One 25 Hz PSX step spans
-    // two 50 Hz GGSPA4 updates. Do not accumulate time in host static data.
-    const u32 t=(tick-1)/2;
+    // 12 clock units per PSX stride and 5 per GGSPA4 update.
+    // Share an update across both strides when it crosses a boundary.
+    const u32 start=(tick-1)*5u, t=start/12u;
+    const auto sample=[&](u32 t) -> Paso {
     Paso p;
     if (estado==carrera) {
-        if (accion!=e->correr && !(accion==e->lento && diagonal(pad,91))) return;
+        if (accion!=e->correr && !(accion==e->lento && diagonal(pad,91))) return {9999,0};
         const u32 alerta=peekGuest32(slot+320)&0xffffu;
         const Paso* pista=(alerta==1 && !peekGuest32(s+2648)) ? e->alerta : e->normal;
         p=t<arranque ? e->salida[t] : pista[(t-arranque)%17];
@@ -69,13 +70,19 @@ inline void ajustar(const Ctx& c, u32 addr) {
         const u32 d=(dir-peekGuest32(s+96))&4095u;
         if (d>=giro && d<=4096u-giro) p={0,0};
     } else if (estado==avance) {
-        if (accion!=e->frente && !(accion==e->despacio && diagonal(pad,126))) return;
+        if (accion!=e->frente && !(accion==e->despacio && diagonal(pad,126))) return {9999,0};
         p=e->suelo[t%27];
     } else {
-        if (accion!=e->atras) return;
+        if (accion!=e->atras) return {9999,0};
         p=e->vuelta[t%27];
     }
 
+    return p;
+    };
+    const int first = start%12u<=7u ? 5 : 12-int(start%12u);
+    const Paso a=sample(t), b=first==5 ? a : sample(t+1);
+    if(a.x==9999 || b.x==9999) return;
+    const Paso p{a.x*first+b.x*(5-first),a.z*first+b.z*(5-first)};
     // 7F03B1B4 has just added the root of the animation to the step.
     // Replace that contribution only, retaining the original ground checks,
     // height, fall, push vectors, collision response and scripted states.
@@ -90,7 +97,7 @@ inline void ajustar(const Ctx& c, u32 addr) {
     const float x=real(anim+116), z=real(anim+124), n=x*x+z*z;
     const float sx=real(s+80), sz=real(s+88);
     if (!(n>0.0001f && n<65536.f && sx*sx+sz*sz<1048576.f)) return;
-    const float dx=(xx*p.x+zx*p.z)*0.5f, dz=(xz*p.x+zz*p.z)*0.5f;
+    const float dx=(xx*p.x+zx*p.z)/12.f, dz=(xz*p.x+zz*p.z)/12.f;
     wr32(s+80,std::bit_cast<u32>((sx-x)+dx));
     wr32(s+88,std::bit_cast<u32>((sz-z)+dz));
 }

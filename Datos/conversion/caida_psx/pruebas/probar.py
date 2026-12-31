@@ -18,7 +18,7 @@ def main(gen,rt,kit,a,b,rel,exe):
     import caida_psx as ca
     datos=ca.preparar((a,b),rel.read_bytes(),exe.read_bytes())
     print('Módulo',ca.__file__,datos)
-    assert datos['gravedad_psx']==-32 and datos['pasos']==[-12,-20,-28,-36,-44,-52,-60,-68]
+    assert datos['gravedad_psx']==-32 and datos['pasos']==[-9,-15,-21,-26,-32,-37,-43,-48]
     for archivo,offset in ((exe,0x5a848-0xf800),(rel,0x46de44-0x8000)):
         m=bytearray(archivo.read_bytes())
         m[offset]^=1

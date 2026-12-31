@@ -12,7 +12,7 @@ MARCA = '// PSX pursuit '
 
 
 def ciclos(paso):
-    return ((255+paso-1)//paso)*2
+    return round(((255+paso-1)//paso)*60/25)
 
 
 def _codigo(guardia):
@@ -35,35 +35,35 @@ def _codigo(guardia):
         default: return 0u;
         }
     }();
-    // Recover remaining 50 Hz updates from the 853-unit PAL meter.
+    // Recover remaining 60 Hz updates from the 1024-unit PAL meter.
     // Quantization is reversible for all full-scale sequences used here.
     const auto psxDecay = [](u32 value, u32 duration) -> u32 {
-        const u32 left = (value * duration + 426u) / 853u;
-        return left > 1u ? ((left - 1u) * 853u + duration / 2u) / duration : 0u;
+        const u32 left = (value * duration + 512u) / 1024u;
+        return left > 1u ? ((left - 1u) * 1024u + duration / 2u) / duration : 0u;
     };'''.replace('@RUTA@',ruta).replace('@PERFIL@',str(PERFIL)).replace('@CASOS@','\n'.join(casos))
 
 
 PUNTOS = {
     '7F1D15B4': {
         '7F1D15B4: 9421FFF0': _codigo(True),
-        '7F1D162C: B01F025C': '\n    if (psxPursuit && r3 <= 853u) r0 = psxDecay(r3, psxPursuit);',
-        '7F1D163C: B01F025C': '\n    if (psxPursuit && r3 <= 853u) r0 = psxDecay(r3, psxPursuit);',
-        '7F1D1664: B01F025C': '\n    if (psxPursuit && r3 <= 853u) r0 = psxDecay(r3, 510u);',
+        '7F1D162C: B01F025C': '\n    if (psxPursuit && r3 <= 1024u) r0 = psxDecay(r3, psxPursuit);',
+        '7F1D163C: B01F025C': '\n    if (psxPursuit && r3 <= 1024u) r0 = psxDecay(r3, psxPursuit);',
+        '7F1D1664: B01F025C': '\n    if (psxPursuit && r3 <= 1024u) r0 = psxDecay(r3, 612u);',
     },
     '7F215BDC': {
         '7F215BDC: 38000000': _codigo(False),
-        '7F215CA8: 90030020': '\n    if (psxPursuit && r4 <= 853u) r0 = psxDecay(r4, psxPursuit);',
+        '7F215CA8: 90030020': '\n    if (psxPursuit && r4 <= 1024u) r0 = psxDecay(r4, psxPursuit);',
     },
 }
 
 ANCLAS = {
     '7F1D15B4': {
         '7F1D15D4':'ldA16(m, EA(r31, 390))',
-        '7F1D1628':'r0 = r3 + 0xFFFFFFEDu;',
+        '7F1D1628':'r0 = r3 + 0xFFFFFFF0u;',
         '7F1D1638':'r0 = r3 + 0xFFFFFFFCu;',
         '7F1D1660':'r0 = r3 + 0xFFFFFFFFu;',
         '7F1D1688':'r0 = r3 + 0x00000001u;',
-        '7F1D16A8':'b_ = 853;',
+        '7F1D16A8':'b_ = 1024;',
     },
     '7F215BDC': {
         '7F215C38':'ldA16(m, EA(r7, 604))',

@@ -5,10 +5,10 @@ import hashlib
 import json
 import subprocess
 import sys
-import zipfile
+import zipfile, io, base64
 
 BASE = Path(__file__).resolve().parent
-NOMBRE = 'Rebuild_PAL_13_120_RC1_Build05'
+NOMBRE = 'MGS_Rebuild_PAL'
 INDICE = 'ARCHIVOS.json'
 EXTENSIONES = {'.py', '.ps1', '.cmd', '.c', '.cpp', '.in', '.h', '.txt', '.md', '.json', '.gz', '.csv'}
 TABLAS = {'Datos/DEMOS/DVD1/plantilla.csv', 'Datos/conversion/jugable/salas.csv', 'Datos/src/mapa_dvd2.csv'}
@@ -21,7 +21,7 @@ def exigir(ok, mensaje):
 
 def recorrer(raiz):
     for p in sorted(raiz.iterdir()):
-        if raiz == BASE and p.name == '.git':
+        if raiz == BASE and p.name in {'.git','.github'}:
             continue
         exigir(not p.is_symlink() and p.resolve().is_relative_to(BASE), 'Enlace externo o simbólico. ' + p.name)
         if p.is_dir():
@@ -65,18 +65,25 @@ def empaquetar():
     archivos, marcas = validar()
     destino = BASE.parent/(NOMBRE + '.zip')
     marcas[INDICE] = hashlib.sha256(archivos[INDICE].read_bytes()).hexdigest()
-    with zipfile.ZipFile(destino, 'x') as z:
+    interior = io.BytesIO()
+    with zipfile.ZipFile(interior,'w') as z:
         for nombre in sorted(archivos):
-            p = archivos[nombre]
-            datos = p.read_bytes()
-            exigir(hashlib.sha256(datos).hexdigest() == marcas[nombre], 'Cambio al empaquetar. ' + nombre)
-            entrada = zipfile.ZipInfo(NOMBRE + '/' + nombre, (2026, 12, 31, 0, 0, 0))
-            entrada.create_system = 3
-            entrada.external_attr = 0o100644 << 16
-            z.writestr(entrada, datos, compress_type=zipfile.ZIP_STORED if p.suffix=='.gz' else zipfile.ZIP_DEFLATED,
-                       compresslevel=None if p.suffix=='.gz' else 9)
+            if not nombre.startswith('Datos/'):continue
+            datos=archivos[nombre].read_bytes()
+            exigir(hashlib.sha256(datos).hexdigest()==marcas[nombre], 'Cambio al empaquetar. '+nombre)
+            z.writestr(zipfile.ZipInfo(nombre),datos,compress_type=zipfile.ZIP_STORED if nombre.endswith('.gz') else zipfile.ZIP_DEFLATED)
+    payload=interior.getvalue()
+    ps=archivos['Inicio.ps1'].read_text('ascii').replace('@HASH@',hashlib.sha256(payload).hexdigest())
+    cmd=archivos['JUGAR.cmd.in'].read_text('ascii').replace('@POWERSHELL@',ps).replace('\n','\r\n').encode('ascii')
+    cmd+=base64.encodebytes(payload).replace(b'\n',b'\r\n')
+    with zipfile.ZipFile(destino,'x') as z:
+        z.writestr(zipfile.ZipInfo('JUGAR.cmd'),cmd,compress_type=zipfile.ZIP_DEFLATED,compresslevel=9)
     with zipfile.ZipFile(destino) as z:
-        exigir(z.testzip() is None and len(z.namelist()) == len(archivos), 'El ZIP no ha superado la verificación.')
+        exigir(z.testzip() is None and z.namelist()==['JUGAR.cmd'], 'ZIP dañado')
+        raw=base64.b64decode(z.read('JUGAR.cmd').split(b':DATOS_ZIP:')[1])
+        exigir(raw==payload,'Contenido incompleto')
+        with zipfile.ZipFile(io.BytesIO(raw)) as interno:
+            exigir(interno.testzip() is None and 'Datos/setup.ps1' in interno.namelist(),'Instalador dañado')
     print(destino.name, hashlib.sha256(destino.read_bytes()).hexdigest())
 
 

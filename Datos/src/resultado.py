@@ -59,7 +59,7 @@ def resumen(dest,agacharse=None,evasion=None):
     pending={v['call'] for v in voces if not v['ok']}
     activos={x['id'] for x in doc['activos']}
     total={x['id'] for x in doc['enlaces_cine']}
-    texto=['MGS · Jugabilidad PSX sobre GameCube PAL · Edición 13 UVR2 + Colas y Game Over · Recomp 1.2.0','',
+    texto=['MGS · Jugabilidad PSX sobre GameCube PAL · Rebuild PAL · 60 Hz','',
         'Comprobación de archivos. Queda por probar la partida.',
         'Instalación independiente. La historia sigue en conversión.','']
     if (dest/'DEMO_AUTOMATICAS.json').is_file():
@@ -95,13 +95,13 @@ def resumen(dest,agacharse=None,evasion=None):
                   f"{labios['pistas']} pistas sincronizadas, {labios['con_varios_interlocutores']} con varios interlocutores.",
                   f"Se han recuperado los gestos de {labios['continuaciones']} continuaciones largas.",
                   'Se ha incluido la respuesta VR de Discovery.' if labios['discovery'] else 'Instalación sin la respuesta VR de Discovery.',
-                  'El último cierre del muelle se calcula en 41,48 s a 50 Hz. Falta comprobarlo en pantalla.',
+                  'El último cierre del muelle se calcula en 41,48 s a 60 Hz. Falta comprobarlo en pantalla.',
                   ''])
     subs=doc['subtitulos_codec']
     texto.extend(['Subtítulos del códec',
                   f"{subs['paginas']} páginas verificadas en {subs['pistas']} pistas. Se modificaron los tiempos de {subs['paginas_modificadas']} páginas.",
                   'Se conservan las voces, los gestos y el contenido de cada página.', ''])
-    texto.append('Build05 · Se han comprobado el regreso a las cuevas y el sensor de captura en los archivos del DVD 1. Falta probarlos en partida.')
+    texto.append('Se han comprobado el regreso a las cuevas y el sensor de captura en los archivos del DVD 1. Falta probarlos en partida.')
     texto+=mandos(dest,agacharse)
     if 'resistencia' in doc['guiones'] and 'desnivel' in doc:
         perfiles=doc['guiones']['resistencia']

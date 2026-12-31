@@ -2,7 +2,7 @@
 
 **Rebuild PAL** integra las voces y los subtítulos en castellano de PlayStation en *The Twin Snakes*. La instalación se genera en tu PC con tus cuatro discos. Se conservan los menús de GameCube y el mando mixto de Rebuild, con voltereta, agarre de barandillas y disparo en primera persona.
 
-[**Descargar MGS_Rebuild_PAL_13_6_RC3.zip**](https://github.com/jefazo2k5/MGS-TTS-PSX-audio-spanish-/releases/download/v13.6-rc3/MGS_Rebuild_PAL_13_6_RC3.zip) · Windows x64 · 10,9 MiB · [Notas de la versión 13.6 RC3](https://github.com/jefazo2k5/MGS-TTS-PSX-audio-spanish-/releases/tag/v13.6-rc3)
+[**Descargar MGS_Rebuild_PAL_13_6_RC4.zip**](https://github.com/jefazo2k5/MGS-TTS-PSX-audio-spanish-/releases/download/v13.6-rc4/MGS_Rebuild_PAL_13_6_RC4.zip) · Windows x64 · 10,9 MiB · [Notas de la versión 13.6 RC4](https://github.com/jefazo2k5/MGS-TTS-PSX-audio-spanish-/releases/tag/v13.6-rc4)
 
 ## Cómo jugar
 
@@ -17,7 +17,11 @@
 
 Usa Windows 10 u 11 de 64 bits. Reserva unos **40 GB libres** además de los discos. Para conservar el vídeo de PlayStation usa CUE con BIN de 2352 bytes por sector. La primera instalación requiere Internet para descargar el motor, las herramientas de compilación y el modelo de separación de audio. Windows puede pedir permisos de administrador.
 
-**Si ya tienes la RC2**, cierra el juego y conserva la carpeta de compilación `rb-XXXXXXXX`. Abre el nuevo **JUGAR.cmd** y elige **Sí** para actualizar el motor sin volver a procesar el audio. La RC3 comparte los datos y la tarjeta de memoria con la RC2. Si falta la carpeta de compilación, elige otro destino para una instalación completa.
+### Actualizar una instalación anterior
+
+**Desde la RC3**, cierra el juego, abre el nuevo **JUGAR.cmd** y elige **Sí**. Selecciona los dos CD españoles de PlayStation. El instalador conserva el motor, las voces, las cinemáticas y las partidas. Los dos lanzadores comparten los subtítulos. Si habías aplicado los ajustes de prueba 01 o 02, conserva la carpeta de respaldo.
+
+**Desde la RC2**, conserva también la carpeta de compilación `rb-XXXXXXXX` para actualizar el motor. Si ya actualizaste a RC3, basta con los dos CD. Si falta la carpeta de compilación y sigues en RC2, elige una instalación nueva.
 
 **Si se interrumpió la instalación**, conserva la carpeta del intento anterior. Abre el nuevo **JUGAR.cmd**, pulsa **Reanudar instalación…** y selecciona la carpeta cuyo nombre empieza por `rb-`. Revisa las rutas y pulsa **Continuar**. El instalador recupera el audio compatible y trabaja en una carpeta nueva.
 
@@ -31,15 +35,15 @@ Si ya tienes una copia PAL compatible con la música aplicada, conserva los DVD 
 
 La detección es experimental. Examina las pistas estéreo numeradas del 0000 al 0199 y excluye las voces identificadas. No lee archivos xdelta, bancos de música ni imágenes de otras regiones. Si no encuentra coincidencias, conserva el audio del DVD. La compatibilidad con el paquete de AfroJack X está pendiente de verificación. Ni el parche ni la música se distribuyen aquí.
 
-## Versión de prueba 13.6 RC3
+## Novedades de la versión 13.6 RC4
 
-La RC3 corrige el adelanto de la imagen respecto al audio de las cinemáticas. Se mantienen los **60 Hz** de juego y la velocidad original de las voces.
+El instalador lee los subtítulos de los dos CD de PlayStation y ajusta cada frase a los cortes del doblaje en castellano. Esto incluye la conversación de Liquid antes de la tortura y tres intervenciones de Ocelot que carecían de pista de texto en español en el archivo PAL.
 
-La pantalla de fin de partida utiliza el trazado de las letras y las opciones CONTINUE y EXIT del primer CD español de PlayStation. El motor de GameCube gestiona la selección y la continuación de la partida.
+La versión reconoce **hasta 390 subtítulos en 213 diálogos de tipo STREAM**. Solo cambia el texto de las voces de PlayStation que puede verificar en tu instalación. Los demás diálogos conservan los subtítulos del DVD. El número instalado aparece al terminar el procesamiento de las voces.
 
-Los subtítulos del códec se sincronizan con las voces de PlayStation. Algunos diálogos exclusivos de GameCube conservan su audio original.
+Se mantienen los **60 Hz**, la sincronización de las cinemáticas de la RC3 y los ajustes del códec. La pantalla de fin de partida utiliza el trazado de las letras y las opciones CONTINUE y EXIT del primer CD español de PlayStation. GameCube gestiona la selección y la continuación de la partida.
 
-La sincronización se ha comprobado en partida y en pruebas de diez minutos con cambios de cadencia. Queda pendiente revisar todas las escenas de ambos DVD.
+Es una versión de prueba. Se han verificado la extracción y los tiempos en los archivos. Queda pendiente comprobar los nuevos subtítulos en partida.
 
 ## Créditos
 
@@ -59,10 +63,10 @@ Proyecto independiente. El paquete contiene las herramientas de instalación. El
 <details>
 <summary>Verificar la descarga</summary>
 
-SHA-256 de <code>MGS_Rebuild_PAL_13_6_RC3.zip</code>
+SHA-256 de <code>MGS_Rebuild_PAL_13_6_RC4.zip</code>
 
 ```text
-84a103d66401c2fe0a2ec68cd4aa26d9e967ba7dcf771106b9b451498f9180c4
+02c8c5437c314ed4356177c6d194a4833f6fc5a013b960e754bd9358b4f5da15
 ```
 
 </details>

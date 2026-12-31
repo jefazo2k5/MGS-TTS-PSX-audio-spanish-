@@ -15,6 +15,7 @@ import subprocess
 import shutil
 import importlib.util
 BASE = Path(__file__).resolve().parent
+sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
 spec = importlib.util.spec_from_file_location('sensor',BASE.parent/'parchear.py')
 mod = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(mod)

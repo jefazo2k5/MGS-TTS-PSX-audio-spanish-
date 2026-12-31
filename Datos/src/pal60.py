@@ -118,6 +118,7 @@ def instalar(repo,previo=None):
     }
 ''')
     for name in ('fin.h','pantalla.h','estado.h'):changes[r+name]=(HERE/name).read_text('utf8')
+    changes[r+'fin_psx.generated.h']=(HERE.parent/'source/fin_psx.generated.h').read_text('ascii')
     patch(r+'hle_game.cpp','#include "table.h"','#include "table.h"\n#include "fin.h"')
     patch(r+'hle_game.cpp','void hleAfterLoad() {}','void hleAfterLoad() { fin::reset(); }')
     patch(menu,'namespace rt::gfx {','#include "../pantalla.h"\nnamespace rt::gfx {')

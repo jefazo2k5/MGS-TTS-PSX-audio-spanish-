@@ -1,4 +1,4 @@
-name: Publicar Rebuild PAL 13.6 RC1
+name: Publicar Rebuild PAL 13.6 RC2
 on:
   push:
     branches: [rebuild-pal-60]
@@ -20,13 +20,26 @@ jobs:
           python3 -B Datos/src/prueba_subtitulos.py
           python3 -B Datos/src/prueba_musica.py
           python3 -B empaquetar.py
-          unzip -t ../MGS_Rebuild_PAL.zip
-          test "$(unzip -Z1 ../MGS_Rebuild_PAL.zip)" = JUGAR.cmd
+          unzip -t ../MGS_Rebuild_PAL_13_6_RC2.zip
+          test "$(unzip -Z1 ../MGS_Rebuild_PAL_13_6_RC2.zip)" = JUGAR.cmd
       - name: Publicar el ZIP verificado
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          archivo=../MGS_Rebuild_PAL.zip
+          archivo=../MGS_Rebuild_PAL_13_6_RC2.zip
           sha=$(sha256sum "$archivo" | cut -d' ' -f1)
-          printf '%s\n\n' 'Descarga **MGS_Rebuild_PAL.zip**, extráelo y abre **JUGAR.cmd**. Los archivos Source code son para desarrollo.' 'La primera instalación requiere Windows x64, los dos CD españoles de PlayStation y los dos DVD PAL de GameCube. El instalador lee las imágenes sin modificarlas.' 'Versión de prueba con temporización PAL a 60 Hz. Quedan pendientes las pruebas de rendimiento en partida y la compatibilidad con el mod musical de AfroJack X.' "SHA-256 · $sha" > "$RUNNER_TEMP/notas.md"
-          gh release create v13.6-rc1 "$archivo" --target "$GITHUB_SHA" --prerelease --title "The Twin Snakes · Rebuild PAL 13.6 RC1" --notes-file "$RUNNER_TEMP/notas.md"
+          printf '%s\n\n' 'Descarga **MGS_Rebuild_PAL_13_6_RC2.zip**, extráelo y abre **JUGAR.cmd**. Los archivos Source code son para desarrollo.' 'La primera instalación requiere Windows x64, los dos CD españoles de PlayStation y los dos DVD PAL de GameCube. El instalador lee las imágenes sin modificarlas.' 'Esta versión corrige el fallo de percepción de guardias a 60 Hz. Para recuperar un intento interrumpido, pulsa **Reanudar instalación…** y elige su carpeta **rb-XXXXXXXX**. Los gráficos de fin de partida se leen del primer CD de PSX. Quedan pendientes las pruebas de rendimiento en partida y la compatibilidad con el mod musical de AfroJack X.' "SHA-256 · $sha" > "$RUNNER_TEMP/notas.md"
+          gh release create v13.6-rc2 "$archivo" --target "$GITHUB_SHA" --prerelease --title "The Twin Snakes · Rebuild PAL 13.6 RC2" --notes-file "$RUNNER_TEMP/notas.md"
+      - name: Comprobar la descarga y retirar la publicación anterior
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          archivo=MGS_Rebuild_PAL_13_6_RC2.zip
+          mkdir -p "$RUNNER_TEMP/descarga"
+          gh release download v13.6-rc2 --pattern "$archivo" --dir "$RUNNER_TEMP/descarga"
+          cmp "../$archivo" "$RUNNER_TEMP/descarga/$archivo"
+          echo "80dd9db0bf2ecd2df1676b90a71044aa69bff32f116a16215769e339b0d5ccbb  $RUNNER_TEMP/descarga/$archivo" | sha256sum --check
+          anterior=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/v13.6-rc1" --jq .id)
+          test "$anterior" = 505352057
+          gh api --method DELETE "repos/$GITHUB_REPOSITORY/releases/$anterior"

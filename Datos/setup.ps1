@@ -77,13 +77,28 @@ function Show-SetupWindow([string[]]$Initial) {
         return $label
     }
     $head = Add-FormLabel 'The Twin Snakes  ·  Rebuild PAL' 24 16 745 40
+    $head.Width=515
     $head.ForeColor = $accent
+    $again=New-Object Windows.Forms.Button
+    $again.Text='Reanudar instalación…'
+    $again.SetBounds(547,19,229,33)
+    $again.Add_Click({
+        $dir=Select-DirectoryPath $form 'Elige la carpeta rb-XXXXXXXX del intento anterior'
+        if (!$dir) { return }
+        try {
+            [void](Find-RebuildCache $dir)
+            $script:nextAttempt=$dir
+            $form.DialogResult=[Windows.Forms.DialogResult]::Retry
+        } catch { $warning.Text=$_.Exception.Message }
+    })
+    $form.Controls.Add($again)
     $head.Font = New-Object Drawing.Font('Segoe UI',17,[Drawing.FontStyle]::Bold)
     $hintText=if ($demoMode -eq '1x') {
         'Voces a velocidad original 1×. Las frases que no caben quedan con el fondo. Los discos se leen sin cambios.'
     } else {
         'Extrae textos y voces, separa el audio con UVR y monta las cinemáticas de ambos DVD.'
     }
+    if ($env:RB_PREVIOUS) { $hintText='Reanudación · Comprueba las rutas. Se reutilizará el audio compatible en una carpeta nueva.' }
     $hint = Add-FormLabel $hintText 26 60 751 25
     $formats = Add-FormLabel 'PSX admite CUE, BIN o ISO. Para vídeo de PSX usa CUE o BIN de 2352 bytes. GameCube usa ISO o GCM PAL.' 26 85 756 25
     $formats.Font = New-Object Drawing.Font('Segoe UI',9)
@@ -151,7 +166,7 @@ function Show-SetupWindow([string[]]$Initial) {
     $form.Controls.Add($cancel)
     $form.CancelButton=$cancel
     $install = New-Object Windows.Forms.Button
-    $install.Text='Instalar'
+    $install.Text=if ($env:RB_PREVIOUS) { 'Continuar' } else { 'Instalar' }
     $install.SetBounds(625,482,151,40)
     $install.FlatStyle='Flat'
     $install.BackColor=$accent
@@ -254,12 +269,12 @@ function Find-VS {
 }
 function Find-RebuildCache([string]$Path) {
     $previous=[IO.Path]::Combine([IO.Path]::GetFullPath($Path),'local')
-    if ([IO.File]::Exists((Join-Path $previous 'INSTALACION_OK.json'))) { throw 'Esa instalación está completa. Usa INSTALAR.cmd en una carpeta nueva.' }
+    if ([IO.File]::Exists((Join-Path $previous 'INSTALACION_OK.json'))) { throw 'Esa instalación está completa. Usa JUGAR.cmd en una carpeta nueva.' }
     if (![IO.File]::Exists((Join-Path $previous 'DEMO_AUTOMATICAS.json')) -and
         ![IO.Directory]::Exists((Join-Path $previous 'Juego\user\psx_audio')) -and
         ![IO.Directory]::Exists((Join-Path $Path 'Recetas\Modelo')) -and
         ![IO.Directory]::Exists((Join-Path $previous 'WAV'))) {
-        throw 'Esta carpeta no contiene audio recuperable de una instalación interrumpida. Usa INSTALAR.cmd.'
+        throw 'Esta carpeta no contiene audio recuperable de una instalación interrumpida. Usa JUGAR.cmd.'
     }
     return $previous
 }
@@ -267,6 +282,8 @@ $env:RB_PREVIOUS=$null
 $explicit = $PSBoundParameters.ContainsKey('CD1') -or $PSBoundParameters.ContainsKey('CD2') -or
             $PSBoundParameters.ContainsKey('DVD1') -or $PSBoundParameters.ContainsKey('DVD2') -or
             $PSBoundParameters.ContainsKey('Destino')
+do {
+$script:nextAttempt=$null
 if ($Resume -or $Intento) {
     if (!$Intento) {
         if ($explicit) { throw 'Para reanudar por parámetros indica también -Intento con la carpeta rb-XXXXXXXX anterior.' }
@@ -312,8 +329,12 @@ if ($explicit) {
     Write-Host $notice
 } else {
     $paths=Show-SetupWindow $values
-    if (!$paths) { exit 0 }
+    if ($script:nextAttempt) {
+        $Intento=$script:nextAttempt
+        $Resume=$true
+    } elseif (!$paths) { exit 0 }
 }
+} while ($script:nextAttempt)
 $cd1,$cd2,$dvd1,$dvd2,$parent=$paths
 $dest=Join-Path $parent $editionDir
 [IO.Directory]::CreateDirectory($parent) | Out-Null
@@ -361,6 +382,8 @@ try {
     Write-Host '[1/5] Verificando discos, voces STREAM y sincronizacion del codec'
     & $python -B -u (Join-Path $src 'preflight.py') $cd1 $cd2 $dvd1 $dvd2
     Assert-Exit 'Verificacion de discos'
+    & $python -B -u "$src\prueba_guardias.py"
+    Assert-Exit 'Perfiles PAL de guardias'
     & $python -B -u "$src\prueba_montaje.py" --recetas "$PSScriptRoot\Recetas"
     Assert-Exit 'Verificación de las recetas de edición'
     # A previous installation may have updated the persistent PATH while

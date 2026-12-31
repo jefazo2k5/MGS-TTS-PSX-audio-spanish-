@@ -9,10 +9,9 @@ from psx import gcx_psx as p
 from reglas.reglas import _table
 import sigilo
 
-# 5 unidades en GCX -> (5 * 5 + 1) // 6 en el REL PAL. Se necesitan
-# cuatro ciclos para que el denominador del HUD y sus cuartos sean positivos.
-H = 5
-CICLOS_H = H  # a 60 Hz cada unidad GCX corresponde a un ciclo
+from perfil_pal import MARCA_GUARDIAS
+H = MARCA_GUARDIAS
+CICLOS_H = H
 NATIVO = 2700
 CAMPO = '110000c0'
 _SALAS = {s: ('s15c' if ps == 's15a' else ps) for s, (ps, _) in sigilo.SALAS.items()}

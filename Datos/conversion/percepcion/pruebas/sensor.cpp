@@ -51,7 +51,7 @@ Resultado caso(bool psx,u32 retorno,int alcance,int angulo,int z,int y,int varia
     wr16(actor+552,angulo); wr16(actor+556,variante==5 ? 420 : 512);
     wr32(actor+560,alcance); wr32(sensor,objetivo); wr32(sensor+12,pos+200);
     wr32(objetivo,0); wr32(objetivo+4,fbits(float(y))); wr32(objetivo+8,fbits(float(z)));
-    wr32(0x805A0C20,variante==1 ? 2250 : 4);
+    wr32(0x805A0C20,variante==1 ? 2700 : 5);
     wr32(0x805A2588,variante==6 ? 0x4000 : 0);
     if(variante==7) wr32(base+3876,0x400);
     if(variante==8) wr32(actor+820,0x10);

@@ -3,6 +3,7 @@ import importlib.util
 import re,sys,shutil,tempfile,subprocess
 from pathlib import Path
 base=Path(__file__).resolve().parent
+sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
 spec=importlib.util.spec_from_file_location('resistencia_motor',base.parent/'parchear.py')
 m=importlib.util.module_from_spec(spec)
 spec.loader.exec_module(m)

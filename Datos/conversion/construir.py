@@ -177,6 +177,8 @@ def completar(cds,c1,runtime,info):
         candidatos=[v for k,v in im.files.items() if k.split('/')[-1] in ('MGS1.EXE','SLES_017.34') and v[1]==645120]
         need(len(candidatos)==1,'Falta MGS1.EXE español')
         exe=im.read(*candidatos[0])
+    from fin_psx import generar
+    info['pantalla_psx']=generar(exe,cds[0],SRC/'source/fin_psx.generated.h')
     info['alerta']=alerta_psx.crear_cabecera(c1,runtime,SRC)
     info['impactos']=resistencia.motor(exe,runtime)
     info['movimiento']=fisica_psx.preparar(cds,runtime,exe)

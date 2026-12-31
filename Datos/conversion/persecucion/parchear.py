@@ -4,7 +4,7 @@ from pathlib import Path
 import re
 import sys
 
-PERFIL = 4
+from perfil_pal import MARCA_GUARDIAS as PERFIL
 SALAS = {'area01a':4,'area02a':3,'area04a':4,'area06a':4,'area07a':4,
          'area09a':2,'area10a':4,'area21a':3,'area23a':4,'area24a':4}
 LLAMADAS = {'7F1F97DC':'7F1D15B4','7F35A62C':'7F1D15B4','7F216E84':'7F215BDC'}

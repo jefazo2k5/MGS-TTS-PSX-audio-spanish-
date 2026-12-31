@@ -1,5 +1,6 @@
 """Balística, daño a Snake, raciones e invulnerabilidad de campaña GGSPA4."""
 from hashlib import sha256
+from perfil_pal import MARCA_GUARDIAS
 from pathlib import Path
 import re
 import struct
@@ -146,7 +147,7 @@ inline void jugador(const u8* m, u32 retorno, u32 flags, u32 lado, u32 arma,
             alcance!=(largo ? 40000u : 20000u) ||
             (flags&~1u)!=(largo ? 0x2122u : 0x2022u) || (arma==3 && (flags&1u))) return;
     }
-    if (ldD32(m,0x805A0C20u)!=4 || !dificultad(m)) return;
+    if (ldD32(m,0x805A0C20u)!=@PERFIL@u || !dificultad(m)) return;
     const u32 g=ldV32(m,0x7F47D798u), l=ldV32(m,0x7F47D7A0u);
     const u32 hp=ldD16(m,l+0xb4);
     if (ldD16(m,g+0x12c)!=arma || ldD16(m,l+0xb6)!=7 ||
@@ -157,7 +158,7 @@ inline void jugador(const u8* m, u32 retorno, u32 flags, u32 lado, u32 arma,
 // 7F1CF3BC y 7F1D747C crean el blanco de contacto en guardia+4512 y su
 // potencia en +4704. Excluir golpes especiales, eventos, actores y salas sin par PSX.
 inline bool golpe(const u8* m, u32 a) {
-    if (ldD32(m,0x805A0C20u)!=4 || !puntero(a-4512) ||
+    if (ldD32(m,0x805A0C20u)!=@PERFIL@u || !puntero(a-4512) ||
         ldA32(m,a+4)!=0x01000001u || ldA32(m,a+144)!=0x10000001u ||
         ldA32(m,a+148) || ldA32(m,a+180) || ldA16(m,a+208) ||
         ldA16(m,a+210)!=255 || ldA16(m,a+212)!=5 || ldA16(m,a+214)) return false;
@@ -202,7 +203,7 @@ inline void impacto(u8* m, u32 a, u32 blanco, u32 s, u32 pal) {
     stA16(m,a+212,(puntos*100+128)/256);
 }
 } // namespace rt::danospsx
-'''.encode('utf-8')
+'''.replace('@PERFIL@',str(MARCA_GUARDIAS)).encode('utf-8')
 
 # Función, dirección PowerPC, instrucción reubicada, línea de la recompilación,
 # adición, antes o después de la línea original.

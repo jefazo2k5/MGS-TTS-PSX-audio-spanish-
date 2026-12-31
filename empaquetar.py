@@ -8,7 +8,7 @@ import sys
 import zipfile, io, base64
 
 BASE = Path(__file__).resolve().parent
-NOMBRE = 'MGS_Rebuild_PAL'
+NOMBRE = 'MGS_Rebuild_PAL_13_6_RC2'
 INDICE = 'ARCHIVOS.json'
 EXTENSIONES = {'.py', '.ps1', '.cmd', '.c', '.cpp', '.in', '.h', '.txt', '.md', '.json', '.gz', '.csv'}
 TABLAS = {'Datos/DEMOS/DVD1/plantilla.csv', 'Datos/conversion/jugable/salas.csv', 'Datos/src/mapa_dvd2.csv'}
@@ -57,6 +57,7 @@ def validar():
                     'from prueba_montaje import probar_recetas; '
                     'from pathlib import Path; probar_recetas(Path(sys.argv[2]))',
                     str(BASE/'Datos/src'), str(BASE/'Datos/Recetas')], check=True)
+    subprocess.run([sys.executable, '-B', str(BASE/'Datos/src/prueba_guardias.py')], check=True)
     print(f'{len(vistos)} archivos comprobados. Lista de distribución cerrada.')
     return vistos, marcas
 

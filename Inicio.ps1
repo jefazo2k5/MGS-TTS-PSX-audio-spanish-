@@ -1,6 +1,6 @@
 # Ejecutado por JUGAR.cmd. La ruta de instalacion pertenece al usuario de Windows.
 $ErrorActionPreference='Stop'
-$root=Join-Path $env:LOCALAPPDATA 'MGSRebuild\PAL-13.6-rc1'
+$root=Join-Path $env:LOCALAPPDATA 'MGSRebuild\PAL-13.6-rc2'
 $cache=Join-Path $root 'destino.txt'
 function Get-Game {
     if (Test-Path -LiteralPath $cache -PathType Leaf) {
@@ -9,7 +9,7 @@ function Get-Game {
         $info=Join-Path $path 'INSTALACION_OK.json'
         if ((Test-Path -LiteralPath $file -PathType Leaf) -and (Test-Path -LiteralPath $info -PathType Leaf)) {
             $meta=[IO.File]::ReadAllText($info) | ConvertFrom-Json
-            if ($meta.edicion -eq 13 -and $meta.build -eq 6 -and $meta.pal_hz -eq 60) {return $file}
+            if ($meta.edicion -eq 13 -and $meta.build -eq 7 -and $meta.pal_hz -eq 60) {return $file}
         }
     }
 }

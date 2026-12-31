@@ -43,7 +43,7 @@ Resultado caso(bool psx,int modo,int punto,u32 mascara,int vida,int previo,int v
     std::memset(g_base+actor,0,4900);
     const u32 g=global+(uno?0x1b68:0), l=local+(uno?0x1c00:0);
     wr32(0x7F47D798,g); wr32(0x7F47D7A0,l);
-    wr32(0x805A0C20u,veto==1?150:4);
+    wr32(0x805A0C20u,veto==1?150:5);
     wr8(l+0xc4,veto==2?2:0);wr8(l+0x126,veto==3?16:0);
     wr32(g+0x15e4,veto==4?1:0);wr16(l+0xb4,vida); wr16(l+0xb6,7);
     Ctx c{}; c.r[1]=0x81500000;

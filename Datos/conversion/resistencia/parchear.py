@@ -2,6 +2,7 @@
 from pathlib import Path
 import re
 from hashlib import sha256
+from perfil_pal import MARCA_GUARDIAS
 
 # El actor ya consumió la colisión y guardó su máscara de 64 bits. Se mantiene
 # el puntero al blanco real para los efectos. Reutilizamos la reacción del
@@ -12,7 +13,7 @@ LECTURA="""    // PSX_GUARD_8
         if ((lo!=8u && lo!=16u && lo!=0x40000u) || ldA32(m, EA(a,3880))) return 0u;
         const u32 hp = ldA16(m, EA(a,3836));
         if ((hp!=2000u && hp!=3000u && hp!=4000u) || ldA16(m, EA(a,3838))!=7u ||
-            ldD32(m,0x805A0C20ull)!=4u) return 0u;
+            ldD32(m,0x805A0C20ull)!=@PERFIL@u) return 0u;
         const u32 slot = ldV32(m,0x7F47D798ull), loc = ldV32(m,0x7F47D7A0ull);
         if ((slot!=0x80566590u && slot!=0x805680F8u) ||
             (loc!=0x80569C60u && loc!=0x8056B860u)) return 0u;
@@ -21,7 +22,7 @@ LECTURA="""    // PSX_GUARD_8
         return lo==16u ? 4000u : 1000u;
     };
     u32 psxPerdida = 0u;
-"""
+""".replace("@PERFIL@",str(MARCA_GUARDIAS))
 
 # entrada, registro del enemigo, grupos de contacto tras limpiar el blanco,
 # inicio de reacción y punto de resta. Las dos últimas usan el blanco general.

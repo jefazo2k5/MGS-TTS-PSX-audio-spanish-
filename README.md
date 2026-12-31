@@ -15,6 +15,8 @@
 
 Usa Windows 10 u 11 de 64 bits. Reserva unos **40 GB libres** además de los discos. Para conservar el vídeo de PlayStation usa CUE con BIN de 2352 bytes por sector. La primera instalación requiere Internet para descargar el motor, las herramientas de compilación y el modelo de separación de audio. Windows puede pedir permisos de administrador.
 
+**Si la instalación se interrumpió**, conserva la carpeta del intento anterior. Abre el nuevo **JUGAR.cmd**, pulsa **Reanudar instalación…** y selecciona la carpeta cuyo nombre empieza por `rb-`. Revisa las rutas y pulsa **Continuar**. El instalador comprueba qué audio puede recuperar y empieza en una carpeta de trabajo nueva.
+
 **Si ya jugabas a Rebuild**, elige una carpeta nueva y guarda una copia de tu tarjeta de memoria. Continúa desde una partida normal guardada con Mei Ling. Los estados rápidos de otras versiones son incompatibles.
 
 ## Música opcional
@@ -27,7 +29,11 @@ La detección es experimental. Examina las pistas estéreo numeradas del 0000 al
 
 ## Estado de la versión
 
-La versión de prueba incluye temporización PAL a 60 Hz y una pantalla de fin de partida en castellano que sigue la selección del juego. Los subtítulos del códec se sincronizan con las voces de PSX. Algunos diálogos exclusivos de GameCube conservan su audio original.
+La versión 13.6 RC2 corrige el fallo de percepción de guardias que detenía la instalación de la RC1. El instalador verifica los ajustes de los guardias a 60 Hz antes de procesar el audio.
+
+Para la pantalla de fin de partida, el instalador lee del primer CD español el trazado de las letras y las opciones CONTINUE y EXIT. El motor de GameCube conserva el control de la selección y la continuación de la partida.
+
+Los subtítulos del códec se sincronizan con las voces de PSX. Algunos diálogos exclusivos de GameCube conservan su audio original.
 
 Se han comprobado la generación de código PAL, los enlaces del códec y las reglas de combate. Quedan pendientes la instalación completa en Windows, la estabilidad de los 60 Hz en partida y la revisión audiovisual de ambos DVD.
 

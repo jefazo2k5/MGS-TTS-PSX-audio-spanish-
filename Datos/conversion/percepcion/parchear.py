@@ -10,15 +10,15 @@ LLAMADAS = ('7F1F97CC', '7F35A5E8')
 FUNCION = '7F1D093C'
 MARCA = '// PSX patrol vision '
 REGLAS = dict(semicono=512, cercania=500, altura=2000, margen=2000)
-PERFIL = 4
+from perfil_pal import MARCA_GUARDIAS as PERFIL
 
 # Cuerpo insertado ANTES de cada instrucción. No se suprimen ni se duplican
 # las llamadas originales al motor, el bloqueo por colisión ni los eventos.
 PUNTOS = {
     '7F1D093C: 9421FFC0': '''
     const bool psxPrimary = (c.lr == 0x7F1F97CCu || c.lr == 0x7F35A5E8u)
-        && r4 == r3 + 364u && ldD32(m, 0x805A0C20ull) == 4u;
-    bool psxSight = false;''',
+        && r4 == r3 + 364u && ldD32(m, 0x805A0C20ull) == @PERFIL@u;
+    bool psxSight = false;'''.replace('@PERFIL@',str(PERFIL)),
     '7F1D0BFC: 40820040': '''
     psxSight = psxPrimary && eq0 && r6 == 0x805B0A50u && r28 == 512u
         && r29 >= 4000u && r29 <= 9600u;''',

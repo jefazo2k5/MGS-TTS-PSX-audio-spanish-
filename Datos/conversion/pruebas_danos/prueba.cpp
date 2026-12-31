@@ -93,7 +93,7 @@ void impacto(u32 d,u32 maximo,bool vest,u32 modo,bool debil) {
     wr32(guardia+3876,debil?0x80000000u:0);
     llamar(GGSPA4::f_7F1D0320,guardia,1);
     const u32 nativo=debil?5:10;
-    trayectoria(modo?20000u:10000u,modo?1200u:375u);
+    trayectoria(modo?20000u:10000u,modo?1000u:313u);
     assert(rd32(ataque+148)==0x8000 && rd32(ataque+144)==0x10000000 && rd16(ataque+212)==nativo);
     llamar(GGSPA4::f_7F3CC924,ataque,blanco,snake);
     const u32 psx=(d<=20?64:d==30?96:128)/(vest?2:1);
@@ -109,7 +109,7 @@ void impacto(u32 d,u32 maximo,bool vest,u32 modo,bool debil) {
 }
 void arma(u32 id,u32 retorno,bool final,u32 hp,u32 veto){
     preparar(30,150,125,veto<6?veto:0);
-    wr32(0x805A0C20u,veto==6?150:4);
+    wr32(0x805A0C20u,veto==6?150:5);
     wr16(local+0xb4,veto==7?2500:hp);
     wr16(local+0xb6,veto==8?8:7);
     wr16(slot+0x12c,veto==9?1:id);
@@ -124,7 +124,7 @@ void arma(u32 id,u32 retorno,bool final,u32 hp,u32 veto){
     c.r[5]=veto==13?3:2;c.r[6]=25;c.r[7]=5;
     c.r[8]=nominal;c.r[9]=rifle?5500:1000;c.r[10]=id;
     GGSPA4::f_7F3A7FD8(c);
-    trayectoria(veto?nominal:rifle?100000:10000,veto?(rifle?6600:1200):final?375:2500);
+    trayectoria(veto?nominal:rifle?100000:10000,veto?(rifle?5500:1000):final?313:2084);
     assert(rd32(ataque+148)==(1u<<id) && rd32(ataque+144)==0 && rd16(ataque+212)==5);
 }
 void excluido(u32 tipo){
@@ -132,7 +132,7 @@ void excluido(u32 tipo){
     if(tipo==0)wr32(guardia+3876,0x10);
     llamar(GGSPA4::f_7F1D0320,guardia,1);
     const u32 nativo=tipo==0?40:10;
-    if(tipo==0)trayectoria(20000,1200);
+    if(tipo==0)trayectoria(20000,1000);
     switch(tipo){
         case 0:assert(rd32(ataque+188)==50);break;
         case 1:wr16(bala+756,0x2603);break; // variante de jefe
@@ -166,7 +166,7 @@ void tiempo(void(*f)(Ctx&),u32 pasos,u32 modo) {
     wr32(snake+260,2);wr32(snake+208,0x3f800000);
     if(f==GGSPA4::f_7F3CD290){wr32(snake+2492,estado);wr32(estado+8,64);}
     llamar(f,snake,1);
-    const u32 n=modo?(f==GGSPA4::f_7F3CD290?100:50):pasos;
+    const u32 n=modo?(f==GGSPA4::f_7F3CD290?120:60):pasos;
     assert(rd16(snake+3916)==n);
     for(u32 i=0;i<n;++i){
         llamar(GGSPA4::f_7F3C527C,snake);
@@ -189,13 +189,13 @@ int main(){
                 racion(d,maximo,automatico,modo,b);raciones++;
             }
         }
-        tiempo(GGSPA4::f_7F3E3A44,64,modo);tiempos++;
-        tiempo(GGSPA4::f_7F3E3C98,64,modo);tiempos++;
-        tiempo(GGSPA4::f_7F3E3DBC,64,modo);tiempos++;
-        tiempo(GGSPA4::f_7F3E3ED8,64,modo);tiempos++;
-        tiempo(GGSPA4::f_7F3E460C,48,modo);tiempos++;
-        tiempo(GGSPA4::f_7F3CD290,64,modo);tiempos++;
-        tiempo(GGSPA4::f_7F3E47B8,48,modo);tiempos++;
+        tiempo(GGSPA4::f_7F3E3A44,77,modo);tiempos++;
+        tiempo(GGSPA4::f_7F3E3C98,77,modo);tiempos++;
+        tiempo(GGSPA4::f_7F3E3DBC,77,modo);tiempos++;
+        tiempo(GGSPA4::f_7F3E3ED8,77,modo);tiempos++;
+        tiempo(GGSPA4::f_7F3E460C,58,modo);tiempos++;
+        tiempo(GGSPA4::f_7F3CD290,77,modo);tiempos++;
+        tiempo(GGSPA4::f_7F3E47B8,58,modo);tiempos++;
     }
     for(u32 hp:{2000,3000,4000}) for(u32 veto=0;veto<=13;veto++){
         for(u32 origen:{0x7F37B88C,0x7F37B8DC}){

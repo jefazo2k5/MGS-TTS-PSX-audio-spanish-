@@ -5,7 +5,7 @@ void contacto(u32 zona,bool vest,bool alternativo,u32 veto){
     wr32(slot+48,0x61726561);
     wr32(slot+52,veto==4?0x30336100:zona);
     wr16(local+0xb4,3000);wr16(local+0xb6,7);
-    wr32(0x805a0c20,veto==5?150:4);
+    wr32(0x805a0c20,veto==5?150:5);
     llamar(GGSPA4::f_7F3EB3A0,snake,0);
     Ctx c{}; c.r[1]=pila;c.r[3]=objeto;c.r[4]=guardia;
     c.r[5]=objeto+4096;c.r[6]=matriz;c.r[7]=veto==6?2000:3000;

@@ -44,8 +44,8 @@ def construir(gen,rt,conversion,temp):
     assert len(partes)==1
     parte=partes[0]
     original=parte.read_bytes()
-    assert original.count(b'// 7F3A8038: 1CBD0006\r\n')==1
-    parte.write_bytes(original.replace(b'// 7F3A8038: 1CBD0006',b'// 7F3A8038: 1CBD0005'))
+    assert original.count(b'// 7F3A8038: 1CBD0005\r\n')==1
+    parte.write_bytes(original.replace(b'// 7F3A8038: 1CBD0005',b'// 7F3A8038: 1CBD0004'))
     for validar in (d.verificar,d.parchear):
         try:
             validar(temp)

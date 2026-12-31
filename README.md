@@ -2,12 +2,12 @@
 
 **Rebuild PAL** integra las voces y los subtítulos en castellano de PlayStation en *The Twin Snakes*. La instalación se genera en tu PC con tus cuatro discos. Se conservan los menús de GameCube y el mando mixto de Rebuild, con voltereta, agarre de barandillas y disparo en primera persona.
 
-[**Descargar MGS_Rebuild_PAL_13_6_RC2.zip**](https://github.com/jefazo2k5/MGS-TTS-PSX-audio-spanish-/releases/download/v13.6-rc2/MGS_Rebuild_PAL_13_6_RC2.zip) · Windows x64 · 10,9 MiB · [Notas de la versión 13.6 RC2](https://github.com/jefazo2k5/MGS-TTS-PSX-audio-spanish-/releases/tag/v13.6-rc2)
+[**Descargar MGS_Rebuild_PAL_13_6_RC3.zip**](https://github.com/jefazo2k5/MGS-TTS-PSX-audio-spanish-/releases/download/v13.6-rc3/MGS_Rebuild_PAL_13_6_RC3.zip) · Windows x64 · 10,9 MiB · [Notas de la versión 13.6 RC3](https://github.com/jefazo2k5/MGS-TTS-PSX-audio-spanish-/releases/tag/v13.6-rc3)
 
 ## Cómo jugar
 
 1. Descarga el ZIP del enlace anterior, extráelo en una carpeta nueva y abre **JUGAR.cmd**.
-2. La primera vez, selecciona los cuatro discos en orden, elige una carpeta de destino y pulsa **Instalar**.
+2. Para una instalación nueva, selecciona los cuatro discos en orden, elige una carpeta de destino y pulsa **Instalar**.
 3. Al terminar se abrirá el juego. En adelante, usa el mismo **JUGAR.cmd**. Conserva los DVD en la ruta elegida.
 
 | Disco | Edición | Formato |
@@ -17,9 +17,11 @@
 
 Usa Windows 10 u 11 de 64 bits. Reserva unos **40 GB libres** además de los discos. Para conservar el vídeo de PlayStation usa CUE con BIN de 2352 bytes por sector. La primera instalación requiere Internet para descargar el motor, las herramientas de compilación y el modelo de separación de audio. Windows puede pedir permisos de administrador.
 
+**Si ya tienes la RC2**, cierra el juego y conserva la carpeta de compilación `rb-XXXXXXXX`. Abre el nuevo **JUGAR.cmd** y elige **Sí** para actualizar el motor sin volver a procesar el audio. La RC3 comparte los datos y la tarjeta de memoria con la RC2. Si falta la carpeta de compilación, elige otro destino para una instalación completa.
+
 **Si se interrumpió la instalación**, conserva la carpeta del intento anterior. Abre el nuevo **JUGAR.cmd**, pulsa **Reanudar instalación…** y selecciona la carpeta cuyo nombre empieza por `rb-`. Revisa las rutas y pulsa **Continuar**. El instalador recupera el audio compatible y trabaja en una carpeta nueva.
 
-**Si ya jugabas a Rebuild**, elige una carpeta nueva y guarda una copia de tu tarjeta de memoria. Continúa desde una partida normal guardada con Mei Ling. Los estados rápidos de otras versiones son incompatibles.
+**Antes de cambiar de versión**, guarda una copia de tu tarjeta de memoria. Continúa desde una partida normal guardada con Mei Ling. Los estados rápidos de otras versiones son incompatibles.
 
 ## Música opcional
 
@@ -29,15 +31,15 @@ Si ya tienes una copia PAL compatible con la música aplicada, conserva los DVD 
 
 La detección es experimental. Examina las pistas estéreo numeradas del 0000 al 0199 y excluye las voces identificadas. No lee archivos xdelta, bancos de música ni imágenes de otras regiones. Si no encuentra coincidencias, conserva el audio del DVD. La compatibilidad con el paquete de AfroJack X está pendiente de verificación. Ni el parche ni la música se distribuyen aquí.
 
-## Versión de prueba 13.6 RC2
+## Versión de prueba 13.6 RC3
 
-La RC2 corrige el error de percepción de guardias que interrumpía la instalación a **60 Hz**. El instalador comprueba ahora esos ajustes antes de procesar el audio.
+La RC3 corrige el adelanto de la imagen respecto al audio de las cinemáticas. Se mantienen los **60 Hz** de juego y la velocidad original de las voces.
 
 La pantalla de fin de partida utiliza el trazado de las letras y las opciones CONTINUE y EXIT del primer CD español de PlayStation. El motor de GameCube gestiona la selección y la continuación de la partida.
 
 Los subtítulos del códec se sincronizan con las voces de PlayStation. Algunos diálogos exclusivos de GameCube conservan su audio original.
 
-Se han comprobado la generación de código PAL, los enlaces del códec y las reglas de combate. Quedan pendientes la instalación completa en Windows, la estabilidad de los 60 Hz en partida y la revisión audiovisual de ambos DVD.
+La sincronización se ha comprobado en partida y en pruebas de diez minutos con cambios de cadencia. Queda pendiente revisar todas las escenas de ambos DVD.
 
 ## Créditos
 
@@ -57,10 +59,10 @@ Proyecto independiente. El paquete contiene las herramientas de instalación. El
 <details>
 <summary>Verificar la descarga</summary>
 
-SHA-256 de <code>MGS_Rebuild_PAL_13_6_RC2.zip</code>
+SHA-256 de <code>MGS_Rebuild_PAL_13_6_RC3.zip</code>
 
 ```text
-80dd9db0bf2ecd2df1676b90a71044aa69bff32f116a16215769e339b0d5ccbb
+84a103d66401c2fe0a2ec68cd4aa26d9e967ba7dcf771106b9b451498f9180c4
 ```
 
 </details>

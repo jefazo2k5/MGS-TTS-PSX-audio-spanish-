@@ -2,7 +2,27 @@
 
 **Doblaje castellano de PlayStation · GameCube PAL a 50 Hz · Windows 10 y 11 x64**
 
+## Recomp 1.2.0 · RC1 Build05
+
+[**Descargar el instalador Build05 para Windows** · ZIP de 11 MB](https://github.com/jefazo2k5/MGS-TTS-PSX-audio-spanish-/raw/refs/heads/main/descargas/Rebuild_PAL_13_120_RC1_Build05.zip) · [Código y guía de la Build05](https://github.com/jefazo2k5/MGS-TTS-PSX-audio-spanish-/tree/rebuild-pal-v13-recomp-1.2.0-rc1)
+
+El instalador sincroniza los subtítulos de **535 pistas del códec**. Verifica 3.431 páginas y ajusta los tiempos de 3.428. Las otras tres ya coincidían. Conserva el texto, las voces y los gestos. El ajuste ya viene integrado y no hace falta aplicar el parche de subtítulos por separado.
+
+Esta revisión también reúne el regreso a las cuevas y la captura tras el primer duelo con Wolf. Mantiene el acceso automático con una tarjeta del nivel adecuado y permite registrar una partida con mando mixto.
+
+**Versión de prueba.** Se ha comprobado el VOX base frente a la edición anterior con el parche de subtítulos. Queda por validar la instalación completa en Windows y la sincronía en partida.
+
+1. Extrae el ZIP en una carpeta nueva. Abre `INSTALAR.cmd`, selecciona los dos CD de PSX en castellano y los dos DVD PAL de GameCube y elige un destino nuevo.
+2. Abre `MGS-Jugabilidad-PSX-13-UVR2-Colas-GO-R120/JUGAR_MIXTO.cmd`. Conserva el ejecutable que genera el instalador. Sustituirlo por el oficial puede dejar el códec sin voz.
+3. Para continuar una partida anterior, haz una copia de seguridad de la tarjeta y carga un guardado normal de Mei Ling. Los estados rápidos de otras compilaciones son incompatibles.
+
+SHA-256 de `Rebuild_PAL_13_120_RC1_Build05.zip` · `24bb814d608bb5bbcb8613614f13898b885f354e9587dbbd287f13715940ebd7`
+
+## Versión anterior · Recomp 1.1.3
+
 [**Descargar Rebuild PAL 13 UVR2 + Colas + GO para Windows** · ZIP de 10,9 MB](https://github.com/jefazo2k5/MGS-TTS-PSX-audio-spanish-/raw/refs/heads/main/descargas/MGS_Rebuild_PAL_13_UVR2.zip) · [Código fuente](https://github.com/jefazo2k5/MGS-TTS-PSX-audio-spanish-/tree/rebuild-pal-v13)
+
+> Las instrucciones que siguen corresponden a Recomp 1.1.3. Para Recomp 1.2.0 consulta la [guía de la Build05](https://github.com/jefazo2k5/MGS-TTS-PSX-audio-spanish-/tree/rebuild-pal-v13-recomp-1.2.0-rc1#readme).
 
 **Esta versión conserva la caída natural de la voz al final de las frases cuando hay espacio y añade 19 pistas de Game Over de PSX.** Para escuchar el nuevo montaje automático, usa los DVD originales y deja vacía la carpeta de pistas personales. Si ya tienes una instalación, elige un destino nuevo.
 

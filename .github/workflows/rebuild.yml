@@ -1,0 +1,32 @@
+name: Publicar Rebuild PAL 13.6 RC1
+on:
+  push:
+    branches: [rebuild-pal-60]
+    paths: ['.github/workflows/rebuild.yml']
+permissions:
+  contents: write
+jobs:
+  publicar:
+    if: github.repository == 'jefazo2k5/MGS-TTS-PSX-audio-spanish-'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verificar el paquete
+        run: |
+          python3 -B Datos/src/prueba_labios.py
+          python3 -B Datos/src/prueba_subtitulos.py
+          python3 -B Datos/src/prueba_musica.py
+          python3 -B empaquetar.py
+          unzip -t ../MGS_Rebuild_PAL.zip
+          test "$(unzip -Z1 ../MGS_Rebuild_PAL.zip)" = JUGAR.cmd
+      - name: Publicar el ZIP verificado
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          archivo=../MGS_Rebuild_PAL.zip
+          sha=$(sha256sum "$archivo" | cut -d' ' -f1)
+          printf '%s\n\n' 'Descarga **MGS_Rebuild_PAL.zip**, extráelo y abre **JUGAR.cmd**. Los archivos Source code son para desarrollo.' 'La primera instalación requiere Windows x64, los dos CD españoles de PlayStation y los dos DVD PAL de GameCube. El instalador lee las imágenes sin modificarlas.' 'Versión de prueba con temporización PAL a 60 Hz. Quedan pendientes las pruebas de rendimiento en partida y la compatibilidad con el mod musical de AfroJack X.' "SHA-256 · $sha" > "$RUNNER_TEMP/notas.md"
+          gh release create v13.6-rc1 "$archivo" --target "$GITHUB_SHA" --prerelease --title "The Twin Snakes · Rebuild PAL 13.6 RC1" --notes-file "$RUNNER_TEMP/notas.md"

@@ -25,19 +25,19 @@ jobs:
             if ($errors.Count) {throw ($errors | Out-String)}
           }
           $env:LOCALAPPDATA=Join-Path $env:RUNNER_TEMP 'Pruebas'
-          $cache=Join-Path $env:LOCALAPPDATA 'MGSRebuild\PAL-13.6-rc4'
+          $pruebaDir=Join-Path $env:LOCALAPPDATA 'MGSRebuild\PAL-13.6-rc4'
           $path=Join-Path $env:LOCALAPPDATA 'Destino de prueba'
-          New-Item -ItemType Directory -Force -Path $cache,"$path\Juego" | Out-Null
+          New-Item -ItemType Directory -Force -Path $pruebaDir,"$path\Juego" | Out-Null
           $code=[IO.File]::ReadAllText((Resolve-Path 'Inicio.ps1').Path)
           . ([scriptblock]::Create($code.Substring(0,$code.IndexOf('$game=Get-Game'))))
           if (Get-Game) {throw 'Cache vacia'}
-          New-Item -ItemType File -Path "$path\JUGAR_MIXTO.cmd","$path\Juego\mgs_snakes.exe","$path\Juego\mgs_snakes_rc3.exe","$cache\JUGAR_MIXTO.cmd" | Out-Null
+          New-Item -ItemType File -Path "$path\JUGAR_MIXTO.cmd","$path\Juego\mgs_snakes.exe","$path\Juego\mgs_snakes_rc3.exe","$pruebaDir\JUGAR_MIXTO.cmd" | Out-Null
           foreach ($mixto in @($true,$false)) {
-            @{destino=$path;build=9;mixto=$mixto} | ConvertTo-Json | Set-Content "$cache\actualizacion.json" -Encoding UTF8
-            $base=if ($mixto) {$cache} else {$path}
+            @{destino=$path;build=9;mixto=$mixto} | ConvertTo-Json | Set-Content "$pruebaDir\actualizacion.json" -Encoding UTF8
+            $base=if ($mixto) {$pruebaDir} else {$path}
             if ((Get-Game) -ne "$base\JUGAR_MIXTO.cmd") {throw 'Actualizacion incorrecta'}
           }
-          [IO.File]::WriteAllText("$cache\destino.txt",$path)
+          [IO.File]::WriteAllText("$pruebaDir\destino.txt",$path)
           @{edicion=13;build=9;pal_hz=60} | ConvertTo-Json | Set-Content "$path\INSTALACION_OK.json" -Encoding UTF8
           if ((Get-Game) -ne "$path\JUGAR_MIXTO.cmd") {throw 'Instalacion incorrecta'}
   publicar:

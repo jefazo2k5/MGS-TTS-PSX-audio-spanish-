@@ -27,7 +27,7 @@ SOFTWARE.
 
 ## Rickubik
 
-El reloj de las cinemáticas, la tabla de temporización PAL y los puntos de intervención se adaptaron de [Rickubik-TwinSnakes-PC](https://github.com/Rickubik/Rickubik-TwinSnakes-PC/tree/0f8976d2992c7db4db4b2b4003564fbd15738da7/game). La nueva pantalla vectorial usa los estados del juego identificados en ese proyecto. Se conserva el aviso MIT en Datos/src/pal60/LICENSE.txt.
+El reloj de las cinemáticas, la tabla de temporización PAL y los puntos de intervención se adaptaron de [Rickubik-TwinSnakes-PC](https://github.com/Rickubik/Rickubik-TwinSnakes-PC/tree/0f8976d2992c7db4db4b2b4003564fbd15738da7/game). La nueva pantalla vectorial usa los estados del juego identificados en ese proyecto. La sincronización de las DEMO PAL se basa en el control de avance del reproductor y los temporizadores descritos en [hle_controls.cpp](https://github.com/Rickubik/Rickubik-TwinSnakes-PC/blob/0f8976d2992c7db4db4b2b4003564fbd15738da7/game/src/runtime/hle_controls.cpp). Se conserva el aviso MIT en Datos/src/pal60/LICENSE.txt.
 
 ## FoxdieTeam
 

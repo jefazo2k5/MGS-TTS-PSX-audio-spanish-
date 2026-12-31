@@ -2,7 +2,8 @@ Metal Gear Solid · The Twin Snakes
 Rebuild PAL para Windows
 
 Abre JUGAR.cmd en la carpeta donde extrajiste el ZIP.
-La primera vez, elige los dos CD españoles de PlayStation, los dos DVD PAL de GameCube y una carpeta de destino nueva.
+Si tienes la RC2, cierra el juego, conserva su carpeta rb-XXXXXXXX y elige Sí para actualizar el motor.
+Para instalar desde cero, elige los dos CD españoles de PlayStation, los dos DVD PAL de GameCube y una carpeta de destino nueva.
 Conserva las imágenes de GameCube en sus rutas. Para volver a jugar abre el mismo JUGAR.cmd.
 Si una instalación anterior falló, pulsa Reanudar instalación… y selecciona su carpeta rb-XXXXXXXX.
 Consulta README.md para conocer los requisitos y las opciones de audio.

@@ -278,6 +278,32 @@ function Find-RebuildCache([string]$Path) {
     }
     return $previous
 }
+function Try-Upgrade {
+    $old=Join-Path $env:LOCALAPPDATA 'MGSRebuild\PAL-13.6-rc2\destino.txt'
+    if (!(Test-Path -LiteralPath $old -PathType Leaf)) {return}
+    $installed=[IO.File]::ReadAllText($old).Trim()
+    if (!$installed -or !(Test-Path -LiteralPath (Join-Path $installed 'INSTALACION_OK.json'))) {return}
+    $msg="Se ha detectado Rebuild PAL RC2 en $installed. Cierra el juego antes de continuar.`r`n`r`n¿Actualizar las cinemáticas conservando el audio? Necesitas la carpeta rb-XXXXXXXX de la compilación. Podrás seguir abriendo la RC2 con su lanzador anterior.`r`n`r`nElige No para instalar desde cero en otra carpeta."
+    $answer=[Windows.Forms.MessageBox]::Show($msg,'Rebuild PAL 13.6 RC3','YesNoCancel','Question')
+    if ($answer -eq 'Cancel') {exit 0}
+    if ($answer -ne 'Yes') {return}
+    try {
+        $py=Find-Python
+        if (!$py) {throw 'No se encontró Python.'}
+        & $py -B -u "$PSScriptRoot\src\actualizar_cine.py" $installed $env:RB_LAUNCH_CACHE
+        Assert-Exit 'Actualización del motor'
+        $script:upgraded=$true
+    } catch {
+        Write-Warning $_.Exception.Message
+        $msg="No se ha podido actualizar la RC2. Puedes seguir utilizando su lanzador original.`r`n¿Abrir el instalador completo para instalar en otra carpeta?"
+        if ([Windows.Forms.MessageBox]::Show($msg,'Rebuild PAL 13.6 RC3','YesNo','Warning') -ne 'Yes') {exit 0}
+    }
+}
+$script:upgraded=$false
+if ($env:RB_LAUNCH_CACHE -and !$PSBoundParameters.Count) {
+    Try-Upgrade
+    if ($script:upgraded) {return}
+}
 $env:RB_PREVIOUS=$null
 $explicit = $PSBoundParameters.ContainsKey('CD1') -or $PSBoundParameters.ContainsKey('CD2') -or
             $PSBoundParameters.ContainsKey('DVD1') -or $PSBoundParameters.ContainsKey('DVD2') -or

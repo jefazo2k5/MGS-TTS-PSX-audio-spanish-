@@ -43,6 +43,8 @@ u64 mountedKeyPal(int number) {
 '''
 
 INICIO = r'''namespace filemods { bool mountPal(disc::Image&, int, u64); }
+static u32 s_palFstCapacity = 0;
+u32 palFstCapacity() { return s_palFstCapacity; }
 static bool openPal(const std::string& path, int number, u64 expected) {'''
 
 VALIDAR = r'''    u8 id[32]{};
@@ -53,6 +55,15 @@ VALIDAR = r'''    u8 id[32]{};
         return false;
     }
     std::lock_guard lk(s_imageMutex);
+    if (s_palFstCapacity) {
+        u8 raw[4]{};
+        if (!img->read(0x428, raw, sizeof raw)) return false;
+        const u32 needed = (u32(raw[0])<<24) | (u32(raw[1])<<16) | (u32(raw[2])<<8) | raw[3];
+        if (needed > s_palFstCapacity) {
+            logf("disc", "DVD %d: FST changed since boot, restart with the selected pair", number + 1);
+            return false;
+        }
+    }
     if (!filemods::mountPal(*img, number, expected)) {
         logf("disc", "DVD %d: incompatible FST or replacement files", number + 1);
         return false;
@@ -68,14 +79,15 @@ bool discOpen(const std::string& path) {
 LEER = r'''    // The guest snapshot contains the FST, pending DVD offsets and file handles.
     // Validate the trailer only after checking the compressed payload and the build.
     // No guest stack, register or card is touched on a failed mount.
-    constexpr size_t trailer = 2 * sizeof(u64);
-    u64 dvd = 0, key = 0;
+    constexpr size_t trailer = 3 * sizeof(u64);
+    u64 dvd = 0, key = 0, reserve = 0;
     if (s_loadPayload.size() > trailer) {
         const auto* footer = s_loadPayload.data() + s_loadPayload.size() - trailer;
+        memcpy(&reserve, footer + 2 * sizeof(u64), sizeof reserve);
         memcpy(&dvd, footer, sizeof dvd);
         memcpy(&key, footer + sizeof dvd, sizeof key);
     }
-    if (dvd > 1 || !key || !insertPal(int(dvd), key)) {
+    if (reserve != palFstCapacity() || dvd > 1 || !key || !insertPal(int(dvd), key)) {
         s_loadPayload.clear();
         snprintf(buf, sizeof buf, "ESTADO %d: REVISA EL DVD %d Y LOS MODS", slot, dvd <= 1 ? int(dvd) + 1 : 0);
         s_error = buf;
@@ -158,7 +170,46 @@ def mods(data, once):
     return data
 
 
+FST_PAL = r'''// DVDChangeDisk compares the new FST size with the boot reserve in low memory.
+// Compare both PAL headers before placing the FST, BI2, text scratch and arena.
+static u32 palFstReserve(const u8* hdr, int current, const std::string& otherPath) {
+    auto required = [](const u8* h, int number, u64 imageSize) -> u32 {
+        const u32 offset = be32(h + 0x424);
+        const u32 size = be32(h + 0x428);
+        const u32 cap = be32(h + 0x42c);
+        if (std::memcmp(h, "GGSPA4", 6) || h[6] != number || h[7] ||
+            be32(h + 28) != 0xc2339f3du || offset < 0x440 || size < 12 ||
+            size > 0x200000 || cap > 0x200000 || u64(offset) + size > imageSize)
+            fatal("DVD %d: invalid PAL FST header", number + 1);
+        return (size > cap ? size : cap);
+    };
+    const u32 first = required(hdr, current, s_image->size());
+    u32 second = 0;
+    if (!otherPath.empty()) {
+        std::string err;
+        auto other = disc::open(otherPath, err);
+        u8 peer[0x440]{};
+        if (other && other->read(0, peer, sizeof peer)) {
+            second = required(peer, 1 - current, other->size());
+            logf("boot", "PAL FST: DVD %d size=%u max=%u", 2 - current,
+                 be32(peer + 0x428), be32(peer + 0x42c));
+        }
+    }
+    if (!second) logf("boot", "PAL FST: other DVD unavailable, recheck both paths before switching");
+    const u32 capacity = ((first > second ? first : second) + 31u) & ~31u;
+    logf("boot", "PAL FST: DVD %d size=%u max=%u, reserved=%u",
+         current + 1, be32(hdr+0x428), be32(hdr+0x42c), capacity);
+    s_palFstCapacity = capacity;
+    return capacity;
+}
+
+u32 bootDisc() {'''
+
+
 def arranque(data, once):
+    data = once(data, 'u32 bootDisc() {', FST_PAL)
+    data = once(data, 'fstMax = be32(hdr + 0x42C);',
+                'fstMax = palFstReserve(hdr, s_discNow, discPath(1 - s_discNow));')
     data = once(data, 'bool discOpen(const std::string& path) {', INICIO)
     data = once(data, '''    const bool ok = img->size() > 0x440;
     std::lock_guard lk(s_imageMutex);
@@ -181,13 +232,15 @@ bool discInsert(int number) { return insertPal(number, 0); }''')
 def estados(data, once):
     data = once(data, 'namespace rt::state {', '''namespace rt {
 bool insertPal(int, u64);
+u32 palFstCapacity();
 namespace filemods { u64 mountedKeyPal(int); }
 }
 namespace rt::state {''')
-    data = once(data, 'constexpr u32 kVersion = 4;', 'constexpr u32 kVersion = 0x50535802u;')
+    data = once(data, 'constexpr u32 kVersion = 4;', 'constexpr u32 kVersion = 0x50535803u;')
     data = once(data, '    w.section("END ");', '''    w.section("END ");
     w.pod(u64(discNumber()));
-    w.pod(filemods::mountedKeyPal(discNumber()));''')
+    w.pod(filemods::mountedKeyPal(discNumber()));
+    w.pod(u64(palFstCapacity()));''')
     return once(data, '    s_loadSavedTb = h.savedTb;', LEER)
 
 

@@ -295,7 +295,7 @@ if ($explicit) {
 $cd1,$cd2,$dvd1,$dvd2,$parent=$paths
 $dest=Join-Path $parent $editionDir
 [IO.Directory]::CreateDirectory($parent) | Out-Null
-if (!$env:MGS_PSX_TARJETA) { $env:MGS_PSX_TARJETA='1' }
+if (!$env:MGS_PSX_TARJETA) { $env:MGS_PSX_TARJETA='0' }
 if ($env:MGS_PSX_TARJETA -notin @('0','1')) { throw 'MGS_PSX_TARJETA debe ser 0 o 1.' }
 if (!$env:MGS_PSX_VR) { $env:MGS_PSX_VR='0' }
 if (!$env:RB_STREAM_MODE) { $env:RB_STREAM_MODE='keep' }

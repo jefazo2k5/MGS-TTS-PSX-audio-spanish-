@@ -40,13 +40,17 @@ def compilar(cds,dvds,runtime,dest,iso=True):
     for m in MODULOS:
         print('Leyendo reglas PSX · '+m.__name__,flush=True)
         info['guiones'][m.__name__]=m.preparar(*cds)
+    modo_tarjeta=os.getenv('MGS_PSX_TARJETA','0')
+    need(modo_tarjeta in ('0','1'),'MGS_PSX_TARJETA debe ser 0 o 1.')
     for i,dvd in enumerate(dvds,1):
         print(f'Traduciendo decisiones del DVD {i}',flush=True)
         base,darpa=d.patch_stage_blob(d.input_stage(dvd,i,iso),i)
         if i==2:secuencias.enlaces.extend(epilogo.enlaces(cds[1],base))
-        info.setdefault('geometria',[]).append(jugable.leer_dvd(i,base,manual=os.getenv('MGS_PSX_TARJETA','1')!='0'))
+        info.setdefault('geometria',[]).append(jugable.leer_dvd(i,base,manual=modo_tarjeta=='1'))
         info['geometria'][-1]['zonas']=zonas.leer_dvd(i,base)
         datos,rep=stage.rebuild(base,i,MODULOS)
+        if modo_tarjeta=='0':
+            info['geometria'][-1]['sensores_automaticos']=jugable.verificar_accesos(i,datos)
         # Releer los guiones terminados, incluidos los cambios de todos los módulos.
         from suministros.pruebas import comprobar_disco
         if __debug__:

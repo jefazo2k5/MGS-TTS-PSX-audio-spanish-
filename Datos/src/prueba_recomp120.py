@@ -22,8 +22,13 @@ def probar(repo):
     assert len(edits)==7 and 'src/runtime/main.cpp' not in edits
     def cpp(path):
         return edits['src/runtime/'+path+'.cpp'].replace(b'\r\n',b'\n')
+    assert b'palFstReserve(hdr, s_discNow, discPath(1 - s_discNow))' in cpp('boot')
+    assert b'wr32(0x8000003C, fstMax);' in cpp('boot')
+    assert b'needed > s_palFstCapacity' in cpp('boot')
+    assert b'reserve != palFstCapacity()' in cpp('savestate')
+    assert b'w.pod(u64(palFstCapacity()));' in cpp('savestate')
     assert b'bool insertPal(' in cpp('boot') and b'mountPal(*img' in cpp('boot')
-    assert b'0x50535802u' in cpp('savestate')
+    assert b'0x50535803u' in cpp('savestate')
     assert b'!insertPal(int(dvd), key)' in cpp('savestate')
     assert b'owns("shared/vox.dat")' in cpp('file_mods') and b'owns("stage.dat")' in cpp('file_mods')
     assert b'wasPsx != psx' in cpp('input') and b'auroraBitsOf(used & phys)' in cpp('input')

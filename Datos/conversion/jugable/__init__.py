@@ -10,8 +10,9 @@ GCL=suelo.GCL
 mapas={}
 cd={}
 patrullas={}
+accesos_pal={}
 def preparar(ps1,ps2):
-    mapas.clear();cd.clear();patrullas.clear();suelo.planes.clear();puertas.planes.clear()
+    accesos_pal.clear();mapas.clear();cd.clear();patrullas.clear();suelo.planes.clear();puertas.planes.clear()
     with Path(__file__).with_name('salas.csv').open(encoding='utf8') as f:
         atlas=list(csv.DictReader(f))
     cd['atlas']=atlas
@@ -33,7 +34,30 @@ def preparar(ps1,ps2):
     return dict(patrullas={a:dict(psx=t['origen'],referencias=t['refs_psx'],huella=t['sha_psx']) for a,t in mapas.items()},
         cantidades={nombre:cd['cantidad'][tipo] for _,tipo,nombre in suelo.PARES.values()})
 
-def leer_dvd(disco,base,manual=True):
+def _accesos(raw):
+    return sorted((z['proc'],z['zona'],z['actor'],z['nivel']) for z in puertas.identificar(raw))
+
+def verificar_accesos(disco,datos):
+    # Releer los sensores tras todas las conversiones, ignorando los cambios
+    # de posición de los procedimientos ajenos a la puerta.
+    esperados=accesos_pal[disco]
+    n=sum(map(len,esperados.values()))
+    need(n==(30 if disco==1 else 14),'Número de sensores PAL inesperado')
+    vistos={}
+    for reg in sf.stage_index(datos):
+        nombre=reg['name']
+        if nombre not in esperados:continue
+        for grupo,blob in sf._groups(datos,reg):
+            for tag,raw in assets(blob,grupo):
+                if tag!=GCL:continue
+                need(nombre not in vistos,'Guion duplicado en '+nombre)
+                vistos[nombre]=_accesos(raw)
+                need(vistos[nombre]==esperados[nombre],'Acceso automático PAL alterado en '+nombre)
+    need(vistos==esperados,'Faltan salas con tarjeta automática en el DVD '+str(disco))
+    return n
+
+def leer_dvd(disco,base,manual=False):
+    accesos_pal[disco]={}
     suelo.planes[disco]={};puertas.planes[disco]={};patrullas[disco]={}
     for reg in sf.stage_index(base):
         zona=reg['name']
@@ -48,6 +72,9 @@ def leer_dvd(disco,base,manual=True):
         if manual:
             links=puertas.identificar(guion)
             if links:puertas.planes[disco][zona]=links
+        else:
+            accesos=_accesos(guion)
+            if accesos:accesos_pal[disco][zona]=accesos
         if zona in mapas:
             [(tag,pal)]=hzm
             perfil=mapas[zona]

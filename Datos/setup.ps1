@@ -279,24 +279,43 @@ function Find-RebuildCache([string]$Path) {
     return $previous
 }
 function Try-Upgrade {
-    $old=Join-Path $env:LOCALAPPDATA 'MGSRebuild\PAL-13.6-rc2\destino.txt'
-    if (!(Test-Path -LiteralPath $old -PathType Leaf)) {return}
-    $installed=[IO.File]::ReadAllText($old).Trim()
-    if (!$installed -or !(Test-Path -LiteralPath (Join-Path $installed 'INSTALACION_OK.json'))) {return}
-    $msg="Se ha detectado Rebuild PAL RC2 en $installed. Cierra el juego antes de continuar.`r`n`r`n¿Actualizar las cinemáticas conservando el audio? Necesitas la carpeta rb-XXXXXXXX de la compilación. Podrás seguir abriendo la RC2 con su lanzador anterior.`r`n`r`nElige No para instalar desde cero en otra carpeta."
-    $answer=[Windows.Forms.MessageBox]::Show($msg,'Rebuild PAL 13.6 RC3','YesNoCancel','Question')
+    $installed=$null
+    foreach ($entry in @('PAL-13.6-rc3\destino.txt','PAL-13.6-rc3\rc2.txt','PAL-13.6-rc2\destino.txt')) {
+        $old=Join-Path $env:LOCALAPPDATA ("MGSRebuild\"+$entry)
+        if (![IO.File]::Exists($old)) {continue}
+        $path=[IO.File]::ReadAllText($old).Trim()
+        if ($path -and [IO.File]::Exists((Join-Path $path 'INSTALACION_OK.json'))) {
+            $installed=$path
+            break
+        }
+    }
+    if (!$installed) {return}
+    $title='Rebuild PAL 13.6 RC4'
+    $msg="Se ha encontrado Rebuild PAL en $installed. Cierra el juego antes de continuar.`r`n`r`n¿Instalar los subtítulos de STREAM desde tus dos CD españoles de PlayStation? Se conservan las voces, las cinemáticas y las partidas. Los subtítulos se comparten con el lanzador anterior."
+    if ($entry -like 'PAL-13.6-rc2*') {
+        $msg+="`r`n`r`nLa RC2 necesita también la carpeta rb-XXXXXXXX para actualizar el motor."
+    }
+    $msg+="`r`n`r`nElige No para instalar desde cero en otra carpeta."
+    $answer=[Windows.Forms.MessageBox]::Show($msg,$title,'YesNoCancel','Question')
     if ($answer -eq 'Cancel') {exit 0}
     if ($answer -ne 'Yes') {return}
     try {
         $py=Find-Python
-        if (!$py) {throw 'No se encontró Python.'}
-        & $py -B -u "$PSScriptRoot\src\actualizar_cine.py" $installed $env:RB_LAUNCH_CACHE
-        Assert-Exit 'Actualización del motor'
+        if (!$py) {throw 'No se encontró el Python de la instalación anterior.'}
+        $first=Select-ImagePath $null 0
+        if (!$first) {exit 0}
+        $second=Select-ImagePath $null 1
+        if (!$second) {exit 0}
+        if (Get-Process -Name 'mgs_snakes','mgs_snakes_rc3' -ErrorAction SilentlyContinue) {
+            throw 'Cierra el juego para actualizarlo.'
+        }
+        & $py -B -u "$PSScriptRoot\src\actualizar_stream.py" $installed $env:RB_LAUNCH_CACHE $first $second
+        Assert-Exit 'Actualización de subtítulos'
         $script:upgraded=$true
     } catch {
         Write-Warning $_.Exception.Message
-        $msg="No se ha podido actualizar la RC2. Puedes seguir utilizando su lanzador original.`r`n¿Abrir el instalador completo para instalar en otra carpeta?"
-        if ([Windows.Forms.MessageBox]::Show($msg,'Rebuild PAL 13.6 RC3','YesNo','Warning') -ne 'Yes') {exit 0}
+        $msg="No se ha podido completar la actualización. Revisa los CD y la instalación anterior.`r`n¿Abrir el instalador completo para instalar en otra carpeta?"
+        if ([Windows.Forms.MessageBox]::Show($msg,$title,'YesNo','Warning') -ne 'Yes') {exit 0}
     }
 }
 $script:upgraded=$false

@@ -8,7 +8,7 @@ import sys
 import zipfile, io, base64
 
 BASE = Path(__file__).resolve().parent
-NOMBRE = 'MGS_Rebuild_PAL_13_6_RC3'
+NOMBRE = 'MGS_Rebuild_PAL_13_6_RC4'
 INDICE = 'ARCHIVOS.json'
 EXTENSIONES = {'.py', '.ps1', '.cmd', '.c', '.cpp', '.in', '.h', '.txt', '.md', '.json', '.gz', '.csv'}
 TABLAS = {'Datos/DEMOS/DVD1/plantilla.csv', 'Datos/conversion/jugable/salas.csv', 'Datos/src/mapa_dvd2.csv'}

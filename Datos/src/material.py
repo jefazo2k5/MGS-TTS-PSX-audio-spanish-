@@ -328,6 +328,9 @@ def prepare(paths,folder,dest,tools):
  print('TIEMPO STREAM %.2f s'%(perf_counter()-t0),flush=True)
  check(len(tracks)==len(wanted),'Faltan STREAM')
  ps.jwrite(dest/'STREAM.json',tracks)
+ import stream_psx
+ informe_stream=stream_psx.instalar(dest,ds,speech_rows())
+ ps.jwrite(dest/'STREAM_PSX.json',informe_stream)
  game_over.instalar(ds,dec,tools/'encoder.exe',dest,tables)
  sig,info=demo.make_signatures(paths[2],shared/'vox.dat')
  base=user/'demo_audio/DVD1'

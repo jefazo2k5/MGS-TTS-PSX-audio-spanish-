@@ -1,15 +1,23 @@
 # Ejecutado por JUGAR.cmd. La ruta de instalacion pertenece al usuario de Windows.
 $ErrorActionPreference='Stop'
-$root=Join-Path $env:LOCALAPPDATA 'MGSRebuild\PAL-13.6-rc3'
+$root=Join-Path $env:LOCALAPPDATA 'MGSRebuild\PAL-13.6-rc4'
 $cache=Join-Path $root 'destino.txt'
 function Get-Game {
-    $reuse=Join-Path $root 'rc2.txt'
+    $reuse=Join-Path $root 'actualizacion.json'
     if (!(Test-Path -LiteralPath $cache) -and (Test-Path -LiteralPath $reuse -PathType Leaf)) {
-        $env:RB_RC3_DEST=[IO.File]::ReadAllText($reuse)
-        $env:RB_LAUNCH_CACHE=$root
-        $exe=Join-Path $env:RB_RC3_DEST 'Juego\mgs_snakes_rc3.exe'
-        $cmd=Join-Path $root 'JUGAR_MIXTO.cmd'
-        if ((Test-Path -LiteralPath $exe -PathType Leaf) -and (Test-Path -LiteralPath $cmd -PathType Leaf)) {return $cmd}
+        $update=[IO.File]::ReadAllText($reuse) | ConvertFrom-Json
+        if ($update.build -ne 9) {return}
+        $path=$update.destino
+        if ($update.mixto) {
+            $env:RB_RC3_DEST=$path
+            $env:RB_LAUNCH_CACHE=$root
+            $exe=Join-Path $path 'Juego\mgs_snakes_rc3.exe'
+            $cmd=Join-Path $root 'JUGAR_MIXTO.cmd'
+        } else {
+            $exe=Join-Path $path 'Juego\mgs_snakes.exe'
+            $cmd=Join-Path $path 'JUGAR_MIXTO.cmd'
+        }
+        if ([IO.File]::Exists($exe) -and [IO.File]::Exists($cmd)) {return $cmd}
     }
     if (Test-Path -LiteralPath $cache -PathType Leaf) {
         $path=[IO.File]::ReadAllText($cache)
@@ -17,7 +25,7 @@ function Get-Game {
         $info=Join-Path $path 'INSTALACION_OK.json'
         if ((Test-Path -LiteralPath $file -PathType Leaf) -and (Test-Path -LiteralPath $info -PathType Leaf)) {
             $meta=[IO.File]::ReadAllText($info) | ConvertFrom-Json
-            if ($meta.edicion -eq 13 -and $meta.build -eq 8 -and $meta.pal_hz -eq 60) {return $file}
+            if ($meta.edicion -eq 13 -and $meta.build -eq 9 -and $meta.pal_hz -eq 60) {return $file}
         }
     }
 }

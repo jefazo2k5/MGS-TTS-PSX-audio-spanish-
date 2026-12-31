@@ -1,11 +1,23 @@
 ﻿MGS REBUILD PAL 13 UVR2 + Colas + GO  ·  WINDOWS X64
-Recomp 1.2.0 · RC1 de prueba. Pendiente de prueba completa en Windows.
+Recomp 1.2.0 · RC1 Build05 de prueba. Pendiente de prueba completa en Windows.
 
 Usa una carpeta nueva. Conserva la instalación anterior, tus DEMO, texturas y
 partidas. No reemplaces el motor castellano por el ejecutable oficial. El códec
 necesita el mezclador integrado. Los lanzadores comprueban la huella del motor.
 Para continuar una partida usa un guardado normal de Mei Ling con copia de
 seguridad de la tarjeta. Los estados rápidos dependen de la compilación.
+
+Subtítulos del códec. El instalador ajusta los tiempos de lectura en 535
+pistas. No ejecutes el parche de subtítulos anterior sobre esta instalación.
+Consulta RESULTADO.txt para ver el recuento al terminar.
+
+Wolf y puertas. Se integran el regreso a las cuevas y la captura tras
+el primer duelo. Se mantiene la tarjeta automática con sus niveles.
+Para probar usa JUGAR_MIXTO_CON_REGISTRO.cmd y carga con Mei Ling antes
+de la emboscada. Consulta README.md para conocer las dos rutas de prueba.
+No necesitas los lanzadores de pruebas anteriores en esta Build05.
+
+Si el CUE busca un archivo que falta, selecciona el BIN de datos de ese CD.
 
 Game Over en castellano y finales de voz. Usa DVD originales para el montaje automático.
 Las pistas personales y las ya inyectadas se respetan. Se conserva la caída

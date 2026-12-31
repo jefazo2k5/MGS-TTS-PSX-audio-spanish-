@@ -1,7 +1,10 @@
 from material import *
 def verificar_stream(paths):
  from labios_pal import catalogo
- catalogo()
+ import subtitulos_pal
+ tabla={s:d for s,_,d,_ in catalogo()}
+ subtitulos,_=subtitulos_pal.catalogo()
+ check(all(tabla.get(s)==p[2] for s,p in subtitulos.items()),'Las tablas de texto y gestos no corresponden a la misma versión.')
  check(len(paths)==4 and len(set(paths))==4,'Elige cuatro discos distintos')
  ds=discs.read_psx(paths[:2])
  finales=game_over.cargar()
@@ -49,4 +52,17 @@ def verify(paths):
  verificar_stream(paths)
  demo.make_signatures(paths[2])
  print('Discos verificados')
-if __name__=='__main__':verify([Path(p).resolve(strict=True) for p in sys.argv[1:]])
+def verificar_rutas(paths):
+ check(len(paths)==4,'Elige los dos CD y los dos DVD.')
+ rutas=[]
+ for i,p in enumerate(paths):
+  try:rutas.append((discs.pista(p) if i<2 else p).resolve(strict=True))
+  except (OSError,ValueError,RuntimeError) as e:
+   nombre=('CD 1','CD 2','DVD 1','DVD 2')[i]
+   raise ValueError(f'{nombre}. {e}') from e
+ check(len(set(rutas))==4,'Hay imágenes repetidas. Comprueba si dos CUE apuntan al mismo BIN.')
+ return rutas
+
+if __name__=='__main__':
+ try:verify(verificar_rutas(list(map(Path,sys.argv[1:]))))
+ except (ValueError,OSError) as error:raise SystemExit(f'No se pudo verificar la selección. {error}') from None

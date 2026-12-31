@@ -20,12 +20,18 @@ def jwrite(path,obj):
 
 class PSImage:
  def __init__(self,path):
-  self.path=Path(path);self.f=self.path.open('rb');self.length=self.path.stat().st_size
+  self.path=Path(path);self.f=self.path.open('rb')
+  try:self._abrir()
+  except BaseException:
+   self.f.close()
+   raise
+ def _abrir(self):
+  self.length=self.path.stat().st_size
   self.stride=self.head=None
   for stride,head in [(2048,0),(2352,24),(2352,16)]:
    self.f.seek(16*stride+head);pvd=self.f.read(2048)
    if len(pvd)==2048 and pvd[:7]==b'\x01CD001\x01':self.stride,self.head=stride,head;break
-  check(self.stride,'No se reconoce ISO9660 de PSX. Usa ISO/BIN de pista de datos, no CHD/PBP/RAR/CUE.')
+  check(self.stride,'No se reconoce ISO9660 de PSX. Selecciona la pista BIN o ISO de datos y comprueba la referencia del CUE.')
   self.files={};self.seen=set();lba,size,_,_=self.record(pvd,156);self.walk(lba,size,'',0)
  def __enter__(self):return self
  def __exit__(self,*args):self.f.close()

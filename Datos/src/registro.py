@@ -52,6 +52,7 @@ def traducir(lineas,historia):
         por_bloque.setdefault(e['packed'],set()).add((e['frecuencia'],e['call']))
     seleccionados={}
     torres={}
+    ultima_fase=None
     for raw in lineas:
         if m:=re.search(r'REBUILD_PAL_13 v1\.2\.0 VOX=(\d+) DEMO=(\d+) RADIO=(\d+)',raw):
             yield f'Rebuild PAL 13 con Recomp 1.2.0 · VOX {m[1]}, DEMO {m[2]}, máscara de radio {m[3]}.'
@@ -64,6 +65,12 @@ def traducir(lineas,historia):
         if 'GC_PENDING_INVALIDATE' in raw or 'GC_STATE_INVALIDATE' in raw:
             seleccionados.clear()
             torres.clear()
+            ultima_fase=None
+        if 'key=118015DE' in raw and (dato:=estado.search(raw)):
+            fase=int(dato[4])
+            if fase!=ultima_fase and 159<=fase<=167:
+                yield f'Primer duelo de Wolf · Fase PAL {fase} observada en el registro.'
+            ultima_fase=fase
         if m:=seleccion.search(raw):
             seq,ep,dvd,actor,pk=m.groups()
             if len(seleccionados)>=32 and actor not in seleccionados:seleccionados.clear()
@@ -191,7 +198,7 @@ def localizar_cmd(env):
             return ruta
     return None
 
-def main():
+def main(mixto=False):
     base=Path(__file__).resolve().parents[1]
     env=os.environ.copy()
     cmd=localizar_cmd(env)
@@ -202,8 +209,11 @@ def main():
     carpeta.mkdir(parents=True,exist_ok=False)
     env.pop('R2_LOG_STDERR',None)
     env['R2_LOG_DIR']=os.path.relpath(carpeta,base/'Juego')
-    rc=subprocess.call([str(cmd),'/d','/c','JUGAR.cmd','registro'],cwd=base,env=env)
+    lanzador='JUGAR_MIXTO.cmd' if mixto else 'JUGAR.cmd'
+    rc=subprocess.call([str(cmd),'/d','/c',lanzador,'registro'],cwd=base,env=env)
     print('Informe local guardado en',informe(base,carpeta,rc))
     return rc
 
-if __name__=='__main__':raise SystemExit(main())
+if __name__=='__main__':
+    import sys
+    raise SystemExit(main(sys.argv[1:]==['--mixto']))

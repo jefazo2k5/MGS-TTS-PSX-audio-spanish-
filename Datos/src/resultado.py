@@ -96,7 +96,12 @@ def resumen(dest,agacharse=None,evasion=None):
                   f"Se han recuperado los gestos de {labios['continuaciones']} continuaciones largas.",
                   'Se ha incluido la respuesta VR de Discovery.' if labios['discovery'] else 'Instalación sin la respuesta VR de Discovery.',
                   'El último cierre del muelle se calcula en 41,48 s a 50 Hz. Falta comprobarlo en pantalla.',
-                  'JUGAR_CON_REGISTRO.cmd incluye la corrección del arranque en Windows.'])
+                  ''])
+    subs=doc['subtitulos_codec']
+    texto.extend(['Subtítulos del códec',
+                  f"{subs['paginas']} páginas verificadas en {subs['pistas']} pistas. Se modificaron los tiempos de {subs['paginas_modificadas']} páginas.",
+                  'Se conservan las voces, los gestos y el contenido de cada página.', ''])
+    texto.append('Build05 · Se han comprobado el regreso a las cuevas y el sensor de captura en los archivos del DVD 1. Falta probarlos en partida.')
     texto+=mandos(dest,agacharse)
     if 'resistencia' in doc['guiones'] and 'desnivel' in doc:
         perfiles=doc['guiones']['resistencia']
@@ -155,7 +160,7 @@ def resumen(dest,agacharse=None,evasion=None):
     for d in doc['videos']:
         texto.extend(f"CD {d['cd']} · {msg}" for msg in d['avisos'])
     texto+=['','Abre JUGAR_MIXTO.cmd en esta carpeta. Conserva los DVD en sus ubicaciones.',
-            'Puedes lanzar JUGAR_CON_REGISTRO.cmd para leer los eventos de la sesión en Registro, dentro de PARTIDA.txt.',
+            'Para registrar la sesión usa JUGAR_MIXTO_CON_REGISTRO.cmd o JUGAR_CON_REGISTRO.cmd con mando clásico. Consulta PARTIDA.txt en Registro.',
             'Las secuencias que aún no tienen traducción usan las reglas de GameCube.']
     (dest/'RESULTADO.txt').write_text('\n'.join(texto)+'\n',encoding='utf-8-sig')
     return len(pending)

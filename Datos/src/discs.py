@@ -13,19 +13,47 @@ def digest(p):
  return h.hexdigest()
 def pista(p):
  if p.suffix.lower()!='.cue':return p
+ from pathlib import PureWindowsPath
+ check(p.stat().st_size<=2**20,f'{p.name} es demasiado grande para ser un CUE. Elige el BIN de datos.')
  text=p.read_bytes()
- try:s=text.decode('utf-8-sig')
- except UnicodeDecodeError:s=text.decode('cp1252')
- tracks=re.findall(r'(?im)^\s*FILE\s+(?:"([^"]+)"|(\S+))\s+BINARY',s)
- check(tracks and re.search(r'(?im)^\s*TRACK\s+0*1\s+MODE[12]/',s),'CUE sin pista 1 de datos')
- name=next(filter(bool,tracks[0]))
- check(not Path(name).is_absolute() and '..' not in Path(name).parts,'Elige directamente el BIN de datos')
- return (p.parent/name).resolve(strict=True)
+ try:
+  if text.startswith((b'\xff\xfe',b'\xfe\xff')):s=text.decode('utf-16')
+  else:s=text.decode('utf-8-sig')
+ except UnicodeDecodeError:s=text.decode('cp1252',errors='replace')
+ actual=None
+ pistas=[]
+ for linea in s.splitlines():
+  if re.match(r'^\s*FILE\b',linea,re.I):
+   m=re.fullmatch(r'\s*FILE\s+(?:"([^"]+)"|([^"\s]+))\s+BINARY\s*',linea,re.I)
+   actual=(m[1] or m[2]) if m else None
+  if re.match(r'^\s*TRACK\s+0*1\s+',linea,re.I):
+   pistas.append(actual if re.fullmatch(r'\s*TRACK\s+0*1\s+MODE[12]/(?:2352|2048)\s*',linea,re.I) else None)
+ check(len(pistas)==1 and pistas[0],f'{p.name} necesita una única pista 01 de datos con FILE BINARY. Selecciona directamente el BIN.')
+ name=pistas[0]
+ ruta=PureWindowsPath(name)
+ check(not ruta.anchor and '..' not in ruta.parts and ':' not in name and '\x00' not in name,
+       f'Ruta no admitida en {p.name}. Selecciona directamente el BIN de datos.')
+ try:
+  destino=p.parent.joinpath(*ruta.parts).resolve(strict=True)
+  check(destino.is_relative_to(p.parent.resolve()) and destino.is_file(),f'Referencia no válida en {p.name}. Selecciona el BIN de datos.')
+ except (OSError,RuntimeError) as e:
+  raise ValueError(f'El CUE {p.name} busca «{name}» y no se puede abrir. Selecciona el BIN de datos directamente o corrige la línea FILE del CUE.') from e
+ return destino
+
+def comprobar_edicion(serial,cd):
+ esperado=ps.SERIALS['PAL'][cd-1]
+ if serial==esperado:return
+ if serial in ps.SERIALS['PAL']:motivo='Los CD están intercambiados o repetidos.'
+ elif serial.startswith('SLUS'):motivo='El disco es de EE. UU. Para voces inglesas usa MGS-TTS-PSX-English.'
+ else:motivo='Esta edición requiere los dos CD en castellano.'
+ raise ValueError(f'CD {cd} de PSX. Se leyó {serial} y se esperaba {esperado}. {motivo}')
+
 def read_psx(paths):
  ds={}
  for cd,p in enumerate(paths,1):
   with ps.PSImage(pista(p)) as im:
-   serial=im.serial();v=im.file('VOX.DAT');want=ps.R['discs'][str(cd)]
+   serial=im.serial();comprobar_edicion(serial,cd)
+   v=im.file('VOX.DAT');want=ps.R['discs'][str(cd)]
    check(len(v)==want['size'] and ps.H(v)==want['sha256'],f'CD {cd} de PS1 incorrecto ({serial}). Comprueba orden y edición española.')
    ds[cd]=v
    print(f'CD {cd} de PS1 verificado por contenido ({serial})',flush=True)

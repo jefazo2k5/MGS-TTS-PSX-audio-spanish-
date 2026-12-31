@@ -1,10 +1,33 @@
 # Metal Gear Solid · The Twin Snakes — Rebuild PAL 13 para Recomp 1.2.0
 
-**RC1 para pruebas en Windows x64.** Instala en una carpeta nueva. Conserva tu instalación anterior, las DEMO, las texturas y las partidas. Esta edición genera un motor con el mezclador castellano integrado. Si sustituyes el ejecutable por el oficial, las llamadas pueden quedar en silencio porque Rebuild utiliza VOX para los tiempos y reproduce las voces desde los WAV locales.
+**RC1 · Build05 para pruebas en Windows x64.** Instala en una carpeta nueva. Conserva tu instalación anterior, las DEMO, las texturas y las partidas. Esta edición genera un motor con el mezclador castellano integrado. Si sustituyes el ejecutable por el oficial, las llamadas pueden quedar en silencio porque Rebuild utiliza VOX para los tiempos y reproduce las voces desde los WAV locales.
 
 Los lanzadores comprueban la huella del motor que generó esta instalación. Si aparece un aviso, recupera la copia completa que funcionaba o genera otra en un destino separado. Puedes copiar tus mezclas personales a `Datos/DEMOS/DVD1` y `Datos/DEMOS/DVD2` antes de instalar. Las texturas de la instalación anterior permanecen en su sitio. Esta edición no importa automáticamente los archivos privados ni las partidas.
 
 Si falla el audio, comprueba los mods `SpanishCodec_ES`, `RebuildNarrativa` y `Speech_PSX_ES`. Reinicia tras cambiar su estado. Usa `JUGAR_CON_REGISTRO.cmd` y consulta `Registro/<sesión>/PARTIDA.txt`. El informe distingue la detección del motor, la activación del mezclador y los errores de WAV. Los estados rápidos de otras compilaciones son incompatibles. Usa la tarjeta de memoria para continuar.
+
+## Subtítulos del códec
+
+El instalador aplica automáticamente las marcas de lectura de la revisión de subtítulos tras montar las voces, las variantes de radio y los gestos. **No apliques el parche independiente sobre la Build05.** Para conservar tu instalación anterior, elige otra carpeta al ejecutar `INSTALAR.cmd`.
+
+Se revisan 3.431 páginas en 535 pistas del códec base. Cambian los tiempos de 3.428 páginas y las otras tres ya coinciden. El ajuste conserva las palabras, los identificadores de los interlocutores, los gestos sincronizados y el sonido. No afecta a las cinemáticas ni a las 42 páginas de las pistas complementarias. La variante VR conserva sus propias marcas.
+
+El instalador relee las seis tablas de idioma de cada pista antes de guardar el VOX y vuelve a comprobarlas al terminar. El recuento aparece en `RESULTADO.txt` y en el apartado `subtitulos_codec` de `HISTORIA.json` e `INSTALACION_OK.json`. En el muelle, la última página de la llamada `0004D6` pasa de 38,64 a 39,28 segundos. La comprobación de archivos no confirma la sincronía en pantalla.
+
+## Primer duelo de Wolf y acceso a las puertas
+
+La Build05 conserva el regreso a las cuevas y la captura tras la victoria en el mismo guion de `area15a` del DVD 1. Se conserva la tarjeta automática de la Build03. Basta con llevarla en el inventario y tener el nivel necesario. Si ya llevas una tarjeta de nivel 99 por un truco, desactivar el truco puede dejarla en la partida.
+
+1. Abre `JUGAR_MIXTO_CON_REGISTRO.cmd` para usar el mando mixto o `JUGAR_CON_REGISTRO.cmd` para el clásico. Carga una partida de Mei Ling anterior a la emboscada y deja terminar la llamada.
+2. Para volver a por el rifle, acércate al centro de la puerta doble hacia las cuevas. Si ya tienes un rifle, prueba también el combate directo en otra partida.
+3. Tras vencer a Wolf, avanza por la planta baja hacia la puerta derecha del fondo. Comprueba que se inicia la captura. Guarda en una ranura distinta.
+4. Si hay un bloqueo, conserva el guardado anterior y revisa `Registro/<sesión>/PARTIDA.txt`. El resumen recoge las fases 159 a 167 cuando aparecen en el registro del motor. Puede haber transiciones sin registrar.
+
+El ajuste permite retirarse al aproximarse a la puerta tras la llamada, durante las fases 162 a 164 con la entrada prevista. Añade el sensor de captura al primer combate si se entra en las fases 162 o 163. En la fase 165 de historia normal evita que se solicite la torre durante la captura. La continuación utiliza el guion PAL de la fase 166. El instalador comprueba que ambas ediciones figuren solo en el DVD 1. No cambia el mecanismo de cambio de disco.
+
+**Pruebas de esta revisión.** Se comprobó el recurso compartido de `area15a` extraído del DVD 2 PAL. Coincidieron las siete huellas de procedimientos. Se evaluaron 8.640 combinaciones de condiciones de guion con dos perfiles de tarjeta y se verificó la reconstrucción en un archivo de prueba reducido. Para repetir la prueba usa `python -B Datos/conversion/prueba_wolf.py RUTA_STAGE_DAT` con el archivo PAL original. Falta validar la instalación completa con los cuatro discos en Windows y comprobar los sensores en partida.
+
+**Selección de discos.** Si un CUE apunta a un BIN que se ha renombrado, el aviso indica el CD y el nombre esperado. Selecciona directamente el BIN de datos o corrige la línea `FILE` en tu CUE. También se comprueban las referencias repetidas y el identificador de edición antes de leer el banco de voces de cada CD.
 
 **Edición de prueba con Game Over en castellano y finales de frase mejorados.** El instalador crea su propia carpeta. Utiliza un destino nuevo, abre `INSTALAR.cmd` y elige las cuatro imágenes. Las DEMO personales y las mezclas que ya vienen inyectadas tienen prioridad y se conservan. Para escuchar el nuevo montaje automático usa los DVD originales y deja vacía la carpeta de pistas personales.
 

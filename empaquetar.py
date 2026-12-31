@@ -8,7 +8,7 @@ import sys
 import zipfile
 
 BASE = Path(__file__).resolve().parent
-NOMBRE = 'Rebuild_PAL_13_Recomp_120_RC1'
+NOMBRE = 'Rebuild_PAL_13_120_RC1_Build05'
 INDICE = 'ARCHIVOS.json'
 EXTENSIONES = {'.py', '.ps1', '.cmd', '.c', '.cpp', '.in', '.h', '.txt', '.md', '.json', '.gz', '.csv'}
 TABLAS = {'Datos/DEMOS/DVD1/plantilla.csv', 'Datos/conversion/jugable/salas.csv', 'Datos/src/mapa_dvd2.csv'}
@@ -70,7 +70,7 @@ def empaquetar():
             p = archivos[nombre]
             datos = p.read_bytes()
             exigir(hashlib.sha256(datos).hexdigest() == marcas[nombre], 'Cambio al empaquetar. ' + nombre)
-            entrada = zipfile.ZipInfo(NOMBRE + '/' + nombre, (2026, 12, 28, 0, 0, 0))
+            entrada = zipfile.ZipInfo(NOMBRE + '/' + nombre, (2026, 12, 31, 0, 0, 0))
             entrada.create_system = 3
             entrada.external_attr = 0o100644 << 16
             z.writestr(entrada, datos, compress_type=zipfile.ZIP_STORED if p.suffix=='.gz' else zipfile.ZIP_DEFLATED,

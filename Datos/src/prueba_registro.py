@@ -100,7 +100,7 @@ def probar_lanzador():
                   {'systemroot':str(win)}]
         previas=set()
         def lanzar(args,cwd,env):
-            assert args==[str(cmd),'/d','/c','JUGAR.cmd','registro'] and cwd==base
+            assert args==[str(cmd),'/d','/c','JUGAR_MIXTO.cmd' if i%2==0 else 'JUGAR.cmd','registro'] and cwd==base
             assert 'R2_LOG_STDERR' not in env and env['PRUEBA_ENTORNO']=='conservado'
             sesion=(cwd/'Juego'/env['R2_LOG_DIR']).resolve()
             assert sesion.parent==base/'Registro' and sesion.is_dir()
@@ -114,7 +114,7 @@ def probar_lanzador():
                 salida_juego=9 if i==len(opciones) else 0
                 entorno=dict(op,R2_LOG_STDERR='1',R2_LOG_DIR='no_usar',PRUEBA_ENTORNO='conservado')
                 with patch.object(modulo.os,'environ',entorno):
-                    rc=modulo.main()
+                    rc=modulo.main(mixto=i%2==0)
                 assert rc==salida_juego and proceso.call_count==i
                 assert entorno['R2_LOG_DIR']=='no_usar' and entorno['R2_LOG_STDERR']=='1'
                 informes=set(base.glob('Registro/*/PARTIDA.txt'))
@@ -130,3 +130,8 @@ def probar_lanzador():
     print('Lanzador OK · 8 rutas Windows, 6 inicios simulados y entorno sin cmd.exe')
 
 if __name__=='__main__':probar_lanzador()
+
+def fase_prueba(n):
+ return f'GC_STATE_VALUE seq=2 epoch=1 key=118015DE address=800015DE value={n} width=2'
+assert len(list(traducir([fase_prueba(162),fase_prueba(162),fase_prueba(165),fase_prueba(180)],h)))==2
+assert len(list(traducir([fase_prueba(162),'GC_STATE_INVALIDATE',fase_prueba(162)],h)))==2

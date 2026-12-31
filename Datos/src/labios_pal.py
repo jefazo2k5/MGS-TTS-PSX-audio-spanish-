@@ -3,8 +3,10 @@
 Cada entrada contiene sector, SHA-256 del gesto base, SHA-256 del nuevo
 gesto y la diferencia binaria. El ajuste se aplica al paquete 7 después
 de montar los guiones, el audio de las dos ramas y la opción Discovery.
-Los paquetes de idioma, audio y control conservan todos sus bytes.
+Después se ajustan los tiempos de las páginas del códec base. Los dos
+cambios se validan y se publican juntos en el VOX de esta instalación.
 """
+import subtitulos_pal
 import gzip
 import hashlib
 import json
@@ -225,12 +227,15 @@ def integrar(user, info):
             cambios[s] = (c-s*2048,sha(datos[s*2048:c]))
     exigir(set(cambios) == set(grupos)-PAUSAS, 'No se ajustaron todas las voces de radio.')
     del original
+    # El sector VR ya ha recibido su copia independiente. Conservarla intacta.
+    rotulos = subtitulos_pal.procesar(datos,tabla,aplicar=True)
     with tempfile.TemporaryDirectory(dir=ruta.parent) as temp:
         tmp = Path(temp)/'vox.dat'
         tmp.write_bytes(datos)
         publicado = tmp.read_bytes()
         exigir(publicado == datos, 'Escritura incompleta del VOX sincronizado.')
         informe = validar(publicado,tabla,vr)
+        exigir(subtitulos_pal.procesar(publicado,tabla) == rotulos, 'Falló la relectura de los subtítulos.')
         for s,(n,firma) in cambios.items():
             for p in grupos[s]:
                 p.update(longitud=n,sha256_tramo=firma)
@@ -239,6 +244,8 @@ def integrar(user, info):
     if final['ok']:
         final['sha256_vox'] = informe['sha256_vox']
     info['labios'] = informe
+    info['subtitulos_codec'] = rotulos
+    print('Subtítulos PAL ·',rotulos['paginas'],'páginas verificadas en',rotulos['pistas'],'pistas.',flush=True)
     print('Códec PAL ·',informe['pistas'],'pistas sincronizadas y verificadas.',flush=True)
 
 
@@ -246,6 +253,9 @@ def verificar(user, info):
     datos = (user/VOX).read_bytes()
     grupos = pistas(info)
     comprobar_tramos(datos, grupos)
-    calculado = validar(datos,catalogo(),VR in grupos)
+    tabla = catalogo()
+    calculado = validar(datos,tabla,VR in grupos)
+    exigir(subtitulos_pal.procesar(datos,tabla) == info.get('subtitulos_codec'),
+           'No coincide el informe de los subtítulos del códec.')
     exigir(info.get('labios') == calculado, 'El VOX terminado no coincide con la sincronización.')
     return calculado

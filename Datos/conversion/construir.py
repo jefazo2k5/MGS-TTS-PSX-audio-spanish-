@@ -6,6 +6,7 @@ import cd_psx,rel,secuencias,inicio,celdas,stage,videos
 from Narrativa_S22 import darpa_stage_patch as d
 from Narrativa_S22.darpa_stage_patch import need,sha
 SRC=Path(__file__).resolve().parents[1]/'src'
+import wolf
 import avisos,base as almacen,finales,llave,epilogo,torres,laboratorio,frecuencias
 from voz import cruce
 import os,jugable,equipo,sigilo,zonas
@@ -14,7 +15,7 @@ import alerta_psx,jefes_psx,estatuas
 import tramo1,tramo2,tramo3,jefes
 import suministros,percepcion,resistencia,fisica_psx,danos_psx,persecucion,caida_psx
 from finales import continuidad
-MODULOS=(inicio,celdas,secuencias,finales,llave,laboratorio,torres,almacen,avisos,tramo1,tramo2,tramo3,jefes,equipo,sigilo,jugable,zonas,alerta_psx,jefes_psx,estatuas,suministros,continuidad,percepcion,resistencia)
+MODULOS=(inicio,celdas,secuencias,finales,llave,laboratorio,torres,almacen,avisos,tramo1,tramo2,tramo3,jefes,equipo,sigilo,jugable,zonas,alerta_psx,jefes_psx,estatuas,suministros,continuidad,percepcion,resistencia,wolf)
 def guardar(ruta,obj):
     ruta.parent.mkdir(exist_ok=True,parents=True)
     ruta.write_text(json.dumps(obj,indent=2,ensure_ascii=False),encoding='utf8')

@@ -56,7 +56,7 @@ function Resolve-SetupPaths([string[]]$Values) {
 function Show-SetupWindow([string[]]$Initial) {
     $form = New-Object Windows.Forms.Form
     $form.SuspendLayout()
-    $form.Text = 'MGS Rebuild PAL  ·  13 UVR2 + Colas + GO · R1.2.0'
+    $form.Text = 'MGS Rebuild PAL  ·  13 UVR2 + Colas + GO · R1.2.0 · Build05'
     $form.Font = New-Object Drawing.Font('Segoe UI',10)
     $form.StartPosition = 'CenterScreen'
     $form.AutoScaleMode = 'Dpi'
@@ -469,6 +469,7 @@ try {
         Copy-Item -LiteralPath "$PSScriptRoot\MANDO_MIXTO.md" -Destination "$local\Mando12"
         Copy-Item -LiteralPath "$PSScriptRoot\MANDO_PAL.cmd" -Destination $local
         Copy-Item -LiteralPath "$PSScriptRoot\JUGAR_CON_REGISTRO.cmd" -Destination $local
+        Copy-Item -LiteralPath "$PSScriptRoot\JUGAR_MIXTO_CON_REGISTRO.cmd" -Destination $local
         Copy-Item -LiteralPath "$PSScriptRoot\ACTUALIZAR_DEMOS.cmd" -Destination $local
         Copy-Item -LiteralPath "$PSScriptRoot\COMPROBAR_CAMARA.cmd" -Destination $local
         Copy-Item -LiteralPath $src -Destination "$local\herramientas" -Recurse

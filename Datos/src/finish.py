@@ -11,6 +11,12 @@ def comprobar_binario(exe):
    check(image.find(b'REBUILD_PAL_13 v1.2.0 VOX=%u DEMO=%u RADIO=%u')>=0,
          'El ejecutable carece de la integración castellana de Recomp 1.2.0')
 
+def revisar_wolf(etapa,dvd):
+ cambios=[(a['nombre'],r['tipo']) for a in etapa['escenarios'] for e in a['ediciones']
+          for g in e['detalle'] if g['origen']=='wolf' for r in g['cambios']]
+ esperados=[('area15a','retorno_cuevas'),('area15a','duelo_directo')] if dvd==1 else []
+ check(cambios==esperados,f'Ajuste de Wolf ausente o aplicado fuera del DVD 1 en DVD {dvd}')
+
 def audit(dest,build):
  game=dest/'Juego';user=game/'user'
  comprobar_binario(game/'mgs_snakes.exe')
@@ -57,12 +63,16 @@ def audit(dest,build):
   check(discs.digest(path)==row['sha256'],'WAV distinto '+row['wav'])
  for i in [1,2]:
   etapa=json.loads((dest/f'STAGE_{i}.json').read_text('utf8'))
+  revisar_wolf(etapa,i)
   check(discs.digest(user/f'mods/RebuildNarrativa/disc{i}/stage.dat')==etapa['stage_sha256_after']==info['dvd'][i-1]['stage_sha256_after'],'STAGE incorrecto')
  shared=user/'mods/SpanishCodec_ES/shared'
- import labios_pal
+ import labios_pal,subtitulos_pal
  labios=labios_pal.verificar(user,info)
  check(discs.digest(dest/'herramientas'/labios_pal.DATOS.name)==labios['sha256_tabla'],
        'La tabla de sincronización no llegó a la carpeta de herramientas')
+ rotulos=info['subtitulos_codec']
+ check(discs.digest(dest/'herramientas'/subtitulos_pal.DATOS.name)==rotulos['sha256_tabla'],
+       'La tabla de subtítulos no llegó a la carpeta de herramientas')
  from comprobar_pausas import verificar
  verificar(info['pausas'],user,ps.M['codec_sha256'],info)
  check(len(info['entrantes'])==74,'Comprobación de llamadas entrantes incompleta')
@@ -105,11 +115,11 @@ def audit(dest,build):
  demo_dvd2.verificar(user/'demo_audio')
  import auditoria_demo as cine
  verificacion_demo=cine.verificar_importacion(dest)
- for launcher in ('JUGAR.cmd','MANDO_PAL.cmd','JUGAR_CON_REGISTRO.cmd','JUGAR_MIXTO.cmd','OPCIONES_MANDO.cmd','Mando12/integrado.txt'):
+ for launcher in ('JUGAR.cmd','MANDO_PAL.cmd','JUGAR_CON_REGISTRO.cmd','JUGAR_MIXTO_CON_REGISTRO.cmd','JUGAR_MIXTO.cmd','OPCIONES_MANDO.cmd','Mando12/integrado.txt'):
   check((dest/launcher).is_file(),'Falta el lanzador '+launcher)
  agacharse='7F3C7000' in motor['entradas']
  evasion='7F21600C' in motor['entradas']
  pendientes=resumen(dest,agacharse,evasion)
- ps.jwrite(dest/'INSTALACION_OK.json',dict(estado='COMPILADO_SIN_PRUEBA_EN_PARTIDA',edicion=13,recomp=VERSION,commit=COMMIT,game_over_por_dvd=finales,demo_automatica=verificacion_demo,pal_hz=50,labios=labios,entradas_comprobadas=len(motor['entradas']),retornos_comprobados=len(motor['retornos']),consulta_agacharse=agacharse,ajuste_evasion=evasion,llamadas_pendientes=pendientes,referencias_radio=len(programas),intervenciones_con_acceso_secundario=pendientes_rama,acceso_secundario_torre_confirmado=torres[0]["activacion_confirmada"],videos_psx=len(info['activos']),codec_base=987,wav_base=952,pausas_psx=2,discovery=bool(vr.get("instalada")),streams_revisados=len(plan),streams_instalados=sum(r[1] for r in rows),acciones=counts,exe=discs.digest(game/'mgs_snakes.exe')))
+ ps.jwrite(dest/'INSTALACION_OK.json',dict(estado='COMPILADO_SIN_PRUEBA_EN_PARTIDA',edicion=13,build=5,subtitulos_codec=rotulos,wolf_dvd1=True,recomp=VERSION,commit=COMMIT,game_over_por_dvd=finales,demo_automatica=verificacion_demo,pal_hz=50,labios=labios,entradas_comprobadas=len(motor['entradas']),retornos_comprobados=len(motor['retornos']),consulta_agacharse=agacharse,ajuste_evasion=evasion,llamadas_pendientes=pendientes,referencias_radio=len(programas),intervenciones_con_acceso_secundario=pendientes_rama,acceso_secundario_torre_confirmado=torres[0]["activacion_confirmada"],videos_psx=len(info['activos']),codec_base=987,wav_base=952,pausas_psx=2,discovery=bool(vr.get("instalada")),streams_revisados=len(plan),streams_instalados=sum(r[1] for r in rows),acciones=counts,exe=discs.digest(game/'mgs_snakes.exe')))
  (dest/'python.txt').write_text(sys.executable,encoding='utf8')
 if __name__=='__main__':audit(*map(Path,sys.argv[1:]))

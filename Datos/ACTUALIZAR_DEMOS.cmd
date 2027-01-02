@@ -1,6 +1,6 @@
 @echo off
 setlocal DisableDelayedExpansion
-cd /d "%~dp0" || exit /b 1
+cd /d "%~dp0.." || exit /b 1
 set "PYTHONUTF8=1"
 set "PYTHONNOUSERSITE=1"
 set "PYTHONPATH="

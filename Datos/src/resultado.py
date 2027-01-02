@@ -29,13 +29,12 @@ def mandos(dest,agacharse):
     if len(vida)!=9 or len(vista)!=10 or len(rutas)!=10 or not objetos:
         raise ValueError('Conversión incompleta de jugabilidad')
     lineas=['','Qué cambia al jugar','',
-         'JUGAR_MIXTO.cmd conserva el mando PSX y habilita voltereta, barandilla y disparo en primera persona.',
-         'OPCIONES_MANDO.cmd guarda las tres preferencias del modo mixto por separado.',
-         'JUGAR.cmd activa los controles adaptados en la disposición MGS2.',
+         'JUGAR.cmd activa Luces 03.1 y el mando mixto con voltereta, barandillas y disparo en primera persona.',
+         'Con el menú cerrado, F2 compara las dos mitades y F3 activa o desactiva los efectos.',
+         'F4 recarga el perfil Experimental de Juego/MGS_Graficos.ini y vuelve a activar los efectos.',
          'Usa la cruceta para correr. Con la SOCOM o el FA-MAS, mantén cuadrado y pulsa equis para correr armado.',
-         'En JUGAR_MIXTO.cmd, mantén triángulo y usa cuadrado con la SOCOM. En JUGAR.cmd se dispara con la vista normal. R3 es acción.',
-         'L1 y R1 hacen el cambio rápido. L2 y R2 abren los inventarios.',
-         'MANDO_PAL.cmd permite usar el mando de GameCube sin cambiar los guiones ni tus partidas.']
+         'Mantén triángulo y usa cuadrado con la SOCOM. R3 es acción.',
+         'L1 y R1 hacen el cambio rápido. L2 y R2 abren los inventarios.']
     if agacharse is not None:
         lineas.append('Se encontró la función para agacharse en carrera. Falta comprobarla en partida.' if agacharse else
                       'La recompilación no expone la consulta de carrera. Se conserva la voltereta de GameCube.')
@@ -113,7 +112,6 @@ def resumen(dest,agacharse=None,evasion=None):
             f"El golpe físico ordinario del guardia resta {bala['cuerpo_a_cuerpo']['pal']} puntos, también con chaleco.",
             f"Ración en Normal. Recupera hasta {bala['racion_gc'][2]} puntos de la barra de GameCube.",
             f"JUGAR.cmd usa {len(doc['movimiento']['acciones'])} pistas de desplazamiento de PSX y ajusta la caída en desniveles con suelo.",
-            'MANDO_PAL.cmd restaura el movimiento de GameCube. Se mantienen los ajustes de combate.',
             'Siguen pendientes las pruebas de campaña, los ataques especiales, el daño ambiental y la IA de los jefes.',''])
     if 'suministros' in doc['guiones']:
         texto.extend(['El PSG1 de la armería aparece tras la llamada de Wolf y trae cinco balas.',
@@ -159,8 +157,8 @@ def resumen(dest,agacharse=None,evasion=None):
     if not doc['ffplay']:texto+=['Falta FFplay. Los vídeos usarán GC hasta que el reproductor esté en el PATH de Windows.']
     for d in doc['videos']:
         texto.extend(f"CD {d['cd']} · {msg}" for msg in d['avisos'])
-    texto+=['','Abre JUGAR_MIXTO.cmd en esta carpeta. Conserva los DVD en sus ubicaciones.',
-            'Para registrar la sesión usa JUGAR_MIXTO_CON_REGISTRO.cmd o JUGAR_CON_REGISTRO.cmd con mando clásico. Consulta PARTIDA.txt en Registro.',
+    texto+=['','Abre JUGAR.cmd en esta carpeta. Conserva los DVD en sus ubicaciones.',
+            'Los ajustes del mando se guardan desde herramientas/OPCIONES_MANDO.cmd con el juego cerrado.',
             'Las secuencias que aún no tienen traducción usan las reglas de GameCube.']
     (dest/'RESULTADO.txt').write_text('\n'.join(texto)+'\n',encoding='utf-8-sig')
     return len(pending)

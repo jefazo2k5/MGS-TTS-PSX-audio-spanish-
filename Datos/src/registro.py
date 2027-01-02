@@ -198,7 +198,7 @@ def localizar_cmd(env):
             return ruta
     return None
 
-def main(mixto=False):
+def main():
     base=Path(__file__).resolve().parents[1]
     env=os.environ.copy()
     cmd=localizar_cmd(env)
@@ -209,11 +209,10 @@ def main(mixto=False):
     carpeta.mkdir(parents=True,exist_ok=False)
     env.pop('R2_LOG_STDERR',None)
     env['R2_LOG_DIR']=os.path.relpath(carpeta,base/'Juego')
-    lanzador='JUGAR_MIXTO.cmd' if mixto else 'JUGAR.cmd'
+    lanzador='JUGAR.cmd'
     rc=subprocess.call([str(cmd),'/d','/c',lanzador,'registro'],cwd=base,env=env)
     print('Informe local guardado en',informe(base,carpeta,rc))
     return rc
 
 if __name__=='__main__':
-    import sys
-    raise SystemExit(main(sys.argv[1:]==['--mixto']))
+    raise SystemExit(main())

@@ -1,10 +1,10 @@
 # Mando mixto · Voltereta, barandillas y disparo en primera persona
 
-Para usar las tres funciones, abre **JUGAR_MIXTO.cmd** en la carpeta instalada. Las tres están activadas de inicio. El mando, la cruceta, los cambios rápidos de equipo y los ajustes de desplazamiento de PSX se mantienen.
+Para usar las tres funciones, abre **JUGAR.cmd** en la carpeta instalada. Las tres están activadas de inicio. El mando, la cruceta, los cambios rápidos de equipo y los ajustes de desplazamiento de PSX se mantienen.
 
 ## Instalación independiente para Recomp 1.2.0
 
-Usa **INSTALAR.cmd** con los cuatro discos en una carpeta nueva. El mando mixto está integrado en el mismo ejecutable castellano. Para trasladar partidas usa la tarjeta de memoria después de guardar con Mei Ling. Conserva una copia de ambas instalaciones y sus tarjetas.
+Usa **JUGAR.cmd** con los cuatro discos en una carpeta nueva. El mando mixto está integrado en el mismo ejecutable castellano. Para trasladar partidas usa la tarjeta de memoria después de guardar con Mei Ling. Conserva una copia de ambas instalaciones y sus tarjetas.
 
 La tabla siguiente corresponde a la cámara original. Al activar una cámara alternativa con controles de disparo, Recomp reserva R3 para la vista. En ese modo se usan las asignaciones de Recomp, incluida la acción con △ o Y por defecto. Al volver a la cámara original se recupera el perfil de botones PSX. Las asignaciones explícitas se conservan.
 
@@ -24,28 +24,9 @@ La voltereta funciona en carrera. Si mantienes arma y agacharte a la vez en terc
 
 El disparo en primera persona queda habilitado con SOCOM, M9 y FA-MAS. Las granadas mantienen su filtro de PSX y las armas con mira propia conservan sus controles. Los botones de acción durante los menús, el códec y las escenas siguen a cargo del motor.
 
-## Elegir las funciones de una en una
+## Preferencias del mando
 
-Cierra el juego y abre **OPCIONES_MANDO.cmd**. Pulsa **1** para alternar la voltereta, **2** para las barandillas o **3** para el disparo en primera persona. El valor **GameCube** habilita la acción. El valor **PSX** recupera el filtro anterior. Cada pulsación queda guardada. Pulsa **J** para iniciar con esos ajustes o **S** para salir. Las opciones se leen al iniciar JUGAR_MIXTO.cmd.
-
-| Acceso | Controles |
-|---|---|
-| JUGAR_MIXTO.cmd | Mando PSX con las tres funciones seleccionables. |
-| JUGAR.cmd | Perfil PSX anterior. |
-| JUGAR_CON_REGISTRO.cmd | Perfil PSX anterior con registro. |
-| MANDO_PAL.cmd | Controles y movimiento originales de GameCube. Con la distribución MGS2 predeterminada, la vista es R1 o RB y la acción de la barandilla es △ o Y. |
-
-La actualización se ha probado con entradas simuladas. Queda por comprobar la compilación, los lanzadores de Windows y su comportamiento en una partida real.
-
-# Detalles del perfil clásico de JUGAR.cmd
-
-El perfil se activa con `MGS_PSX_PLAY=1` y la distribución de mando predeterminada de la recompilación (`buttonLayout=0`). Para recuperar los controles de GameCube basta con iniciar el programa sin la variable. Se lee una vez por proceso. Los dos cambios de movimiento se aplican al primer mando físico. La exclusión de disparo y vista usa el estado combinado que recibe el puerto 1.
-
-## Filtros del perfil clásico
-
-* **Cruceta.** De pie o corriendo en tercera persona, cada dirección pide el mismo desplazamiento que la tecla WASD correspondiente. La diagonal se normaliza. La zona muerta, la sensibilidad y la curva del stick ya no frenan la cruceta en esos estados. El stick conserva el recorrido analógico para caminar. La opción de la recompilación para correr en diagonal sigue siendo necesaria para alcanzar la carrera en esas direcciones. Viene activada por defecto.
-* **Granadas.** Los índices 10, 11 y 17 de la tabla PAL corresponden a chaff, aturdidora y granada. Comparten la exclusión entre arma y vista del M9, SOCOM y FAMAS. Si se está preparando un lanzamiento, se conserva la pulsación de arma hasta soltarla y se descarta la de vista durante ese intervalo. Si se estaba mirando, hay que soltar arma y volver a pulsar para lanzar. Las granadas quedan fuera de la combinación de correr apuntando. Las minas, el C4, los lanzadores y los rifles con mira mantienen sus controles.
-* **Inclinación.** En la vista voluntaria de pie, una nueva pulsación del gatillo izquierdo, derecho o ambos deja de inclinar la cámara cuando no hay objeto equipado y las manos están vacías o llevan M9, SOCOM o FAMAS. Un gatillo que el juego ya había recibido conserva su efecto. Se espera a soltar el gatillo filtrado para evitar que abra el inventario al salir de la vista. Una transición hacia menús, pared, arma especial, otra postura o cámara forzada cede el control al juego. No se suprime el movimiento de la vista con el stick.
+Con el juego cerrado, abre `herramientas/OPCIONES_MANDO.cmd` dentro de la instalación. Pulsa **1** para alternar la voltereta, **2** para las barandillas o **3** para el disparo en primera persona. El valor **GameCube** habilita la acción. El valor **PSX** recupera el filtro anterior. Pulsa **S** para salir. Los cambios se guardan al pulsar cada número y se aplican al volver a abrir **JUGAR.cmd**.
 
 ## Cambio de equipo mientras corres
 
@@ -53,17 +34,3 @@ El perfil se activa con `MGS_PSX_PLAY=1` y la distribución de mando predetermin
 - Durante la apertura breve provocada por el propio cambio se conservan la dirección de la cruceta y la combinación para correr armado. Si te quedas sin arma, el juego deja de recibir la orden de golpe que se usaba para permitir la carrera. Puedes soltar equis y volver a pulsarla para agacharte.
 - La espera del segundo toque caduca a las 32 lecturas de mando desde la primera. Se cancela si abres el inventario completo, pulsas un gatillo físico, pasas a la pausa o entras en una vista distinta. L2 y R2 siguen reservados para las ventanas del inventario.
 - Cuando el perfil bloquea el disparo en primera persona, pulsar L3 para bajar el arma ya no genera una pulsación de acción. El botón de acción deliberado y la bajada de arma en tercera persona se mantienen.
-
-Estas pruebas combinan código real de entrada de la recompilación con estados simulados de mando, cámara y ventanas. Se comprobaron 27.136 combinaciones de doble toque y 144 para bajar el arma. Queda por observar la duración de la apertura del inventario en una partida real.
-
-## Alcance y comprobaciones
-
-La cruceta y el stick en carrera usan el avance de las animaciones de PSX. El desplazamiento se reparte entre dos actualizaciones PAL. Al invertir la dirección se frena sin imponer un giro nuevo al motor. La marcha analógica suave sigue en GameCube. Se conservan las fuerzas externas y las colisiones del escenario.
-
-En carrera, equis lleva a la ruta de agacharse. Se evita el agarre voluntario de barandilla de pie y corriendo en tercera persona con la distribución predeterminada. Se respetan los mensajes especiales, las escenas y las caídas de cornisa. En descenso con dirección mantenida y suelo confirmado, el ajuste de gravedad se limita a desniveles de más de 115,2 y hasta 2.000 unidades. Se mantiene la respuesta original al perder el apoyo previsto, interrumpir el movimiento o recibir un impulso.
-
-Con `MANDO_PAL.cmd` se recuperan los controles y desplazamientos nativos. Los guiones, las reglas de alerta, la vida y los proyectiles siguen adaptados.
-
-El código comprueba el módulo PAL por sus símbolos, las referencias al actor, el control y el modelo, la postura, el indicador de pared, la cámara y las ventanas. Los dos cambios de movimiento solo se aplican a posturas concretas del actor. El estado de pie aparece como destino de la transición de carrera en `0x3C7890` del REL y la entrada de carrera se asocia a `StandRun` en `0x3C7514`. No se escribe en la memoria del juego.
-
-Las cifras de doble toque y bajada del arma corresponden a pruebas anteriores. En esta revisión se han ensayado carrera, bordes y evasión con funciones de GGSPA4 y estados simulados. Falta la comprobación en Windows con mando físico y las cámaras opcionales.

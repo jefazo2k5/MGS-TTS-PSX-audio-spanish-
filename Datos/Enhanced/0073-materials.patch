@@ -1,0 +1,339 @@
+diff --git a/lib/gx/texture.cpp b/lib/gx/texture.cpp
+--- a/lib/gx/texture.cpp
++++ b/lib/gx/texture.cpp
+@@ -15,6 +15,13 @@
+ 
+ #include <algorithm>
+ #include <atomic>
++#include <array>
++#include <charconv>
++#include <cstdlib>
++#include <fstream>
++#include <string>
++#include <string_view>
++#include <unordered_map>
+ #include <cstddef>
+ #include <cstdint>
+ #include <cstring>
+@@ -24,6 +31,74 @@
+ namespace aurora::gx {
+ namespace {
+ constexpr Module Log{"aurora::gx::texture"};
++
++// Optional, read once on the recording thread. The hash describes original
++// level zero, even when a replacement is bound. Palette variants share it.
++// Use spare bits in the normal output. Never change scene colour or alpha.
++using MaterialRules = std::unordered_map<uint64_t, float>;
++static MaterialRules read_material_rules() {
++  MaterialRules rules;
++  const char* file = std::getenv("MGS_MATERIALS");
++  if (!file || !*file || std::strcmp(file, "0") == 0) return rules;
++  std::ifstream input(std::strcmp(file, "1") == 0 ? "MGS_Materiales.ini" : file);
++  if (!input) {
++    Log.warn("MGS materials: could not read material rules");
++    return rules;
++  }
++  const auto trim = [](std::string_view s) {
++    const auto at = s.find_first_not_of(" \t\r");
++    if (at == std::string_view::npos) return std::string_view{};
++    return s.substr(at, s.find_last_not_of(" \t\r") + 1 - at);
++  };
++  std::string line;
++  while (std::getline(input, line)) {
++    if (line.starts_with("\xEF\xBB\xBF")) line.erase(0, 3);
++    const auto comment = line.find_first_of(";#");
++    if (comment != std::string::npos) line.resize(comment);
++    const auto eq = line.find('=');
++    if (eq == std::string::npos) continue;
++    for (char& ch : line) if (ch >= 'A' && ch <= 'Z') ch = char(ch - 'A' + 'a');
++    const auto id = trim(std::string_view(line).substr(0, eq));
++    const auto label = trim(std::string_view(line).substr(eq + 1));
++    float tag = 0.f;
++    if (label == "cloth" || label == "tela") tag = 1.f / 3.f;
++    else if (label == "metal") tag = 2.f / 3.f;
++    else continue;
++    uint64_t hash = 0;
++    if (id.size() == 16) {
++      const auto end = id.data() + id.size();
++      const auto parsed = std::from_chars(id.data(), end, hash, 16);
++      if (parsed.ec != std::errc{} || parsed.ptr != end) continue;
++    } else {
++      if (id.find('$') != std::string_view::npos) continue;
++      const auto key = aurora::texture::parse_replacement_filename(id);
++      if (!key || key->textureHash == aurora::texture::kWildcardTextureHash) continue;
++      hash = key->textureHash;
++    }
++    rules[hash] = tag;
++  }
++  Log.info("MGS materials: {} texture rules", rules.size());
++  return rules;
++}
++
++static const MaterialRules& material_rules() {
++  static const MaterialRules rules = read_material_rules();
++  return rules;
++}
++
++static float material_for(const GXTexObj_& obj, const aurora::texture::TextureSourceKey* key) {
++  const auto& rules = material_rules();
++  if (rules.empty() || !obj.has_data()) return 0.f;
++  const uint64_t hash = key ? key->textureHash :
++      XXH64(obj.data, texture::texture_source_size(obj.format(), obj.width(), obj.height(), 1), 0);
++  const auto it = rules.find(hash);
++  return it == rules.end() ? 0.f : it->second;
++}
++
++// One tag per active slot. Keep it independent of the replacement's GPU
++// handle: multiple original textures can refer to the same replacement.
++static std::array<float, MaxTextures> s_materialSlots{};
++static float s_drawMaterial = 0.f;
+ 
+ struct DynamicPaletteKey {
+   const void* sourceIdentity = nullptr;
+@@ -46,6 +121,7 @@
+ };
+ 
+ struct CachedTextureEntry {
++  float material = 0.f;
+   gfx::TextureHandle handle;
+   u32 texDataVersion = 0;
+   u32 tlutObjId = 0;
+@@ -200,7 +276,7 @@
+ }
+ 
+ void store_cached_texture(const GXTexObj_& obj, gfx::TextureHandle handle, u32 tlutObjId = 0, u32 tlutDataVersion = 0,
+-                          uint64_t replacementId = 0) {
++                          uint64_t replacementId = 0, float material = 0.f) {
+   if (obj.texObjId == 0) {
+     return;
+   }
+@@ -215,6 +291,7 @@
+   entry.tlutObjId = tlutObjId;
+   entry.tlutDataVersion = tlutDataVersion;
+   entry.replacementId = replacementId;
++  entry.material = material;
+   entry.lastUsedFrame = s_frameCount;
+ 
+   if (tlutObjId != 0) {
+@@ -659,7 +736,7 @@
+   }
+ }
+ 
+-gfx::TextureHandle resolve_static_texture(const GXTexObj_& obj) {
++gfx::TextureHandle resolve_static_texture(const GXTexObj_& obj, float* material) {
+   ZoneScoped;
+ 
+   if (obj.texObjId != 0) {
+@@ -668,6 +745,7 @@
+       if (entry.handle && entry.texDataVersion == obj.texDataVersion && entry.tlutObjId == 0) {
+         entry.lastUsedFrame = s_frameCount;
+         ++s_stats.objectHits;
++        if (material) *material = entry.material;
+         return entry.handle;
+       }
+     }
+@@ -703,13 +781,16 @@
+       cache_content_texture(std::move(keys->contentKey), handle);
+     }
+   }
++  // Pointer-only replacements have no verified source bytes and cannot be classified.
++  const float tag = keys ? material_for(obj, keys->sourceKey ? &*keys->sourceKey : nullptr) : 0.f;
++  if (material) *material = tag;
+   if (!obj.no_cache()) {
+-    store_cached_texture(obj, handle, 0, 0, replacementId);
++    store_cached_texture(obj, handle, 0, 0, replacementId, tag);
+   }
+   return handle;
+ }
+ 
+-gfx::TextureHandle resolve_static_palette_texture(const GXTexObj_& obj, const GXTlutObj_& tlut) {
++gfx::TextureHandle resolve_static_palette_texture(const GXTexObj_& obj, const GXTlutObj_& tlut, float* material) {
+   ZoneScoped;
+ 
+   if (obj.texObjId != 0) {
+@@ -722,6 +803,7 @@
+           tlutIt->second.lastUsedFrame = s_frameCount;
+         }
+         ++s_stats.objectHits;
++        if (material) *material = entry.material;
+         return entry.handle;
+       }
+     }
+@@ -759,8 +841,10 @@
+       cache_content_texture(std::move(keys->contentKey), handle);
+     }
+   }
++  const float tag = keys ? material_for(obj, keys->sourceKey ? &*keys->sourceKey : nullptr) : 0.f;
++  if (material) *material = tag;
+   if (!obj.no_cache() && !tlut.no_cache()) {
+-    store_cached_texture(obj, handle, tlut.tlutObjId, tlut.tlutDataVersion, replacementId);
++    store_cached_texture(obj, handle, tlut.tlutObjId, tlut.tlutDataVersion, replacementId, tag);
+   }
+   return handle;
+ }
+@@ -798,7 +882,11 @@
+   update_cache_stats();
+ }
+ 
++float draw_material() noexcept { return s_drawMaterial; }
++
+ void shutdown() noexcept {
++  s_materialSlots = {};
++  s_drawMaterial = 0.f;
+   clear_copy_texture_cache();
+   s_copyCache.set_budget(gfx::RenderTextureCacheLimits.bytes);
+   s_textureObjectCaches.clear();
+@@ -878,6 +966,7 @@
+ void resolve_sampled_textures(const ShaderInfo& info) noexcept {
+   ZoneScoped;
+   apply_pending_invalidations();
++  const bool materials = !material_rules().empty();
+ 
+   for (u32 i = 0; i < MaxTextures; ++i) {
+     if (!info.sampledTextures.test(i)) {
+@@ -892,6 +981,7 @@
+       continue;
+     }
+ 
++    float tag = 0.f;
+     gfx::TextureHandle handle;
+     const auto copyIt = g_gxState.copyTextures.find(obj.data);
+     const GXState::CopyTextureRef* copyRef = copyIt != g_gxState.copyTextures.end() ? &copyIt->second : nullptr;
+@@ -903,18 +993,33 @@
+           if (copyRef != nullptr) {
+             handle = resolve_dynamic_palette_texture(obj, *copyRef, tlut);
+           } else if (obj.has_data()) {
+-            handle = texture::resolve_static_palette_texture(obj, tlut);
++            handle = texture::resolve_static_palette_texture(obj, tlut, &tag);
+           }
+         }
+       }
+     } else if (copyRef != nullptr) {
+       handle = copyRef->handle;
+     } else if (obj.has_data()) {
+-      handle = texture::resolve_static_texture(obj);
+-    }
+-
++      handle = texture::resolve_static_texture(obj, &tag);
++    }
++
++    if (materials) s_materialSlots[i] = handle ? tag : 0.f;
+     obj.mFormat = resolved_format_for_handle(handle);
+     textureBind = gfx::TextureBind{obj, std::move(handle), s_bindGeneration};
+   }
++  if (materials) {
++    // When multiple slots match, the lowest sampled map number wins.
++    float tag = 0.f;
++    for (u32 i = 0; i < MaxTextures; ++i) {
++      if (info.sampledTextures.test(i) && s_materialSlots[i] != 0.f) {
++        tag = s_materialSlots[i];
++        break;
++      }
++    }
++    if (tag != s_drawMaterial) {
++      s_drawMaterial = tag;
++      g_gxState.dirty |= DirtyUniform;
++    }
++  }
+ }
+ } // namespace aurora::gx
+diff --git a/lib/gx/texture.hpp b/lib/gx/texture.hpp
+--- a/lib/gx/texture.hpp
++++ b/lib/gx/texture.hpp
+@@ -43,14 +43,15 @@
+ uint64_t frame_count() noexcept; // frames ended so far (CopyTextureRef::frame)
+ uint64_t current_bind_generation() noexcept;
+ void invalidate_replacement(uint64_t replacementId) noexcept;
++float draw_material() noexcept;
+ void end_frame() noexcept;
+ void shutdown() noexcept;
+ 
+ GXState::CopyTextureRef resolve_copy_texture(const GXState::CopyTextureKey& key) noexcept;
+ 
+ // Internal resolvers exposed for cache tests.
+-gfx::TextureHandle resolve_static_texture(const GXTexObj_& obj);
+-gfx::TextureHandle resolve_static_palette_texture(const GXTexObj_& obj, const GXTlutObj_& tlut);
++gfx::TextureHandle resolve_static_texture(const GXTexObj_& obj, float* material = nullptr);
++gfx::TextureHandle resolve_static_palette_texture(const GXTexObj_& obj, const GXTlutObj_& tlut, float* material = nullptr);
+ void set_content_cache_budget_for_testing(uint64_t bytes) noexcept;
+ void set_copy_cache_budget_for_testing(uint64_t bytes) noexcept;
+ } // namespace texture
+diff --git a/lib/gx/shader_info.cpp b/lib/gx/shader_info.cpp
+--- a/lib/gx/shader_info.cpp
++++ b/lib/gx/shader_info.cpp
+@@ -2,6 +2,7 @@
+ 
+ #include "../gfx/recording.hpp"
+ #include "temporal.hpp"
++#include "texture.hpp"
+ #include "uber.hpp"
+ 
+ #include <atomic>
+@@ -627,8 +628,11 @@
+   if (info.usesFog) {
+     buf.append(draw_fog());
+   }
+-  for (const auto& scale : g_gxState.texCoordScales) {
+-    buf.append(Vec4{static_cast<f32>(scale.scaleS) + 1.0f, static_cast<f32>(scale.scaleT) + 1.0f, 0.0f, 0.0f});
++  // The spare W of texcoord_scale[0] is identical in both shader paths.
++  const float tag = texture::draw_material();
++  for (u32 i = 0; i < MaxTexCoord; ++i) {
++    const auto& scale = g_gxState.texCoordScales[i];
++    buf.append(Vec4{static_cast<f32>(scale.scaleS) + 1.0f, static_cast<f32>(scale.scaleT) + 1.0f, 0.0f, i == 0 ? tag : 0.f});
+   }
+   if (info.usedIndTexMtxs.any()) {
+     for (u32 i = 0; i < MaxIndTexMtxs; ++i) {
+@@ -803,7 +807,8 @@
+   u.fog = draw_fog();
+   for (u32 i = 0; i < MaxTexCoord; ++i) {
+     const auto& scale = g_gxState.texCoordScales[i];
+-    u.texcoordScale[i] = Vec4{static_cast<f32>(scale.scaleS) + 1.0f, static_cast<f32>(scale.scaleT) + 1.0f, 0.0f, 0.0f};
++    u.texcoordScale[i] = Vec4{static_cast<f32>(scale.scaleS) + 1.0f, static_cast<f32>(scale.scaleT) + 1.0f, 0.0f,
++                              i == 0 ? texture::draw_material() : 0.f};
+   }
+   for (u32 i = 0; i < MaxIndTexMtxs; ++i) {
+     const auto& mtx = g_gxState.indTexMtxs[i];
+diff --git a/lib/gx/shader.cpp b/lib/gx/shader.cpp
+--- a/lib/gx/shader.cpp
++++ b/lib/gx/shader.cpp
+@@ -1060,7 +1060,8 @@
+       "\n    let mv_nrm = select(nrm_tmp, normalize(nrm_tmp), dot(nrm_tmp, nrm_tmp) > 1e-10);",
+       vtx_attr(config, GX_VA_NRM));
+   const bool useNormalTarget = normalAttachment != UINT32_MAX && config.attrs[GX_VA_NRM].attrType != GX_NONE;
+-  if ((useNormalTarget && !info.lightingEnabled) || EnableNormalVisualization) {
++  // The fragment shader reads this varying for every normal target, including lit draws.
++  if (useNormalTarget || EnableNormalVisualization) {
+     vtxOutAttrs += fmt::format("\n    @location({}) mv_nrm: vec3f,", vtxOutIdx++);
+     vtxXfrAttrsPre += "\n    out.mv_nrm = mv_nrm;";
+   }
+@@ -1650,9 +1651,11 @@
+       fragmentReturn +=
+           "\n    let nrm_len_sq = dot(in.mv_nrm, in.mv_nrm);"
+           "\n    let unit_nrm = select(vec3f(0.0), normalize(in.mv_nrm), nrm_len_sq > 1e-10);"
+-          "\n    out.normal = vec4f(unit_nrm * 0.5 + 0.5, select(0.0, 1.0, nrm_len_sq > 1e-10));";
++          "\n    let mgs_tag = ubuf.texcoord_scale[0].w;"
++          "\n    let normal_alpha = select(1.0, mgs_tag, mgs_tag > 0.0);"
++          "\n    out.normal = vec4f(unit_nrm * 0.5 + 0.5, select(mgs_tag, normal_alpha, nrm_len_sq > 1e-10));";
+     } else {
+-      fragmentReturn += "\n    out.normal = vec4f(0.5, 0.5, 0.5, 0.0);";
++      fragmentReturn += "\n    out.normal = vec4f(0.5, 0.5, 0.5, ubuf.texcoord_scale[0].w);";
+     }
+     fragmentReturn += "\n    return out;";
+   }
+diff --git a/lib/gx/uber.cpp b/lib/gx/uber.cpp
+--- a/lib/gx/uber.cpp
++++ b/lib/gx/uber.cpp
+@@ -947,9 +947,11 @@
+         "\n    if ((fl & 0x80u) != 0u) {"
+         "\n        let nrm_len_sq = dot(in.mv_nrm, in.mv_nrm);"
+         "\n        let unit_nrm = select(vec3f(0.0), normalize(in.mv_nrm), nrm_len_sq > 1e-10);"
+-        "\n        out.normal = vec4f(unit_nrm * 0.5 + 0.5, select(0.0, 1.0, nrm_len_sq > 1e-10));"
++        "\n        let mgs_tag = ubuf.texcoord_scale[0].w;"
++        "\n        let normal_alpha = select(1.0, mgs_tag, mgs_tag > 0.0);"
++        "\n        out.normal = vec4f(unit_nrm * 0.5 + 0.5, select(mgs_tag, normal_alpha, nrm_len_sq > 1e-10));"
+         "\n    } else {"
+-        "\n        out.normal = vec4f(0.5, 0.5, 0.5, 0.0);"
++        "\n        out.normal = vec4f(0.5, 0.5, 0.5, ubuf.texcoord_scale[0].w);"
+         "\n    }"
+         "\n    return out;";
+   }

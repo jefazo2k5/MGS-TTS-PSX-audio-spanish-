@@ -8,6 +8,12 @@ def comprobar_binario(exe):
  with exe.open('rb') as f:
   check(f.read(2)==b'MZ','Ejecutable incorrecto')
   with mmap.mmap(f.fileno(),0,access=mmap.ACCESS_READ) as image:
+   check(image.find(b'MGS_GRAPHICS') >= 0 or image.find('MGS_GRAPHICS'.encode('utf-16le')) >= 0,
+         'Falta el selector del renderizador en el ejecutable')
+   check(image.find(b'MGS_GEOMETRY') >= 0 or image.find('MGS_GEOMETRY'.encode('utf-16le')) >= 0,
+         'Falta el selector de geometría en el ejecutable')
+   check(image.find(b'// MGS Luces 03.1 - secantes de profundidad, tres escalas') >= 0,
+         'Falta el shader de iluminación de Luces 03.1')
    check(image.find(b'REBUILD_PAL_13 v1.2.0 VOX=%u DEMO=%u RADIO=%u')>=0,
          'El ejecutable carece de la integración castellana de Recomp 1.2.0')
 
@@ -123,11 +129,15 @@ def audit(dest,build):
  demo_dvd2.verificar(user/'demo_audio')
  import auditoria_demo as cine
  verificacion_demo=cine.verificar_importacion(dest)
- for launcher in ('JUGAR.cmd','MANDO_PAL.cmd','JUGAR_CON_REGISTRO.cmd','JUGAR_MIXTO_CON_REGISTRO.cmd','JUGAR_MIXTO.cmd','OPCIONES_MANDO.cmd','Mando12/integrado.txt'):
-  check((dest/launcher).is_file(),'Falta el lanzador '+launcher)
+ check([p.name for p in dest.iterdir() if p.suffix.lower() in ('.cmd','.bat')]==['JUGAR.cmd'],
+       'La carpeta de juego debe tener un único lanzador JUGAR.cmd')
+ for item in ('Mando12/integrado.txt','Juego/MGS_Graficos.ini','Juego/MGS_Materiales.ini',
+              'herramientas/OPCIONES_MANDO.cmd','herramientas/COMPROBAR_CAMARA.cmd','herramientas/ACTUALIZAR_DEMOS.cmd'):
+  check((dest/item).is_file() and (dest/item).stat().st_size>0,'Falta un componente de RC5 '+item)
+ check(discs.digest(dest/'JUGAR.cmd')=='d15dbf1e5a0233a714cba7902057a832aeaa2b34ea936bb345682cf61835b313','Lanzador de RC5 incorrecto')
  agacharse='7F3C7000' in motor['entradas']
  evasion='7F21600C' in motor['entradas']
  pendientes=resumen(dest,agacharse,evasion)
- ps.jwrite(dest/'INSTALACION_OK.json',dict(estado='COMPILADO_SIN_PRUEBA_EN_PARTIDA',edicion=13,build=9,subtitulos_stream=informe_stream,reloj_demo_hz=300,pantalla_psx=pantalla,subtitulos_codec=rotulos,wolf_dvd1=True,recomp=VERSION,commit=COMMIT,game_over_por_dvd=finales,demo_automatica=verificacion_demo,pal_hz=60,labios=labios,entradas_comprobadas=len(motor['entradas']),retornos_comprobados=len(motor['retornos']),consulta_agacharse=agacharse,ajuste_evasion=evasion,llamadas_pendientes=pendientes,referencias_radio=len(programas),intervenciones_con_acceso_secundario=pendientes_rama,acceso_secundario_torre_confirmado=torres[0]["activacion_confirmada"],videos_psx=len(info['activos']),codec_base=987,wav_base=952,pausas_psx=2,discovery=bool(vr.get("instalada")),streams_revisados=len(plan),streams_instalados=sum(r[1] for r in rows),acciones=counts,exe=discs.digest(game/'mgs_snakes.exe')))
+ ps.jwrite(dest/'INSTALACION_OK.json',dict(estado='COMPILADO_SIN_PRUEBA_EN_PARTIDA',edicion=13,build=10,graficos='luces-03.1',subtitulos_stream=informe_stream,reloj_demo_hz=300,pantalla_psx=pantalla,subtitulos_codec=rotulos,wolf_dvd1=True,recomp=VERSION,commit=COMMIT,game_over_por_dvd=finales,demo_automatica=verificacion_demo,pal_hz=60,labios=labios,entradas_comprobadas=len(motor['entradas']),retornos_comprobados=len(motor['retornos']),consulta_agacharse=agacharse,ajuste_evasion=evasion,llamadas_pendientes=pendientes,referencias_radio=len(programas),intervenciones_con_acceso_secundario=pendientes_rama,acceso_secundario_torre_confirmado=torres[0]["activacion_confirmada"],videos_psx=len(info['activos']),codec_base=987,wav_base=952,pausas_psx=2,discovery=bool(vr.get("instalada")),streams_revisados=len(plan),streams_instalados=sum(r[1] for r in rows),acciones=counts,exe=discs.digest(game/'mgs_snakes.exe')))
  (dest/'python.txt').write_text(sys.executable,encoding='utf8')
 if __name__=='__main__':audit(*map(Path,sys.argv[1:]))

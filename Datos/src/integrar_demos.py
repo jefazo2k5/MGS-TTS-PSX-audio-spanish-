@@ -184,6 +184,6 @@ def montar(paths,demos,local,recetas,modo=None):
     return plan
 
 if __name__=='__main__':
-    check(len(sys.argv)==8,'Uso interno. Abre INSTALAR.cmd en el paquete.')
+    check(len(sys.argv)==8,'Uso interno. Abre JUGAR.cmd en el paquete.')
     args=[Path(x).resolve(strict=True) for x in sys.argv[1:]]
     montar(args[:4],*args[4:])

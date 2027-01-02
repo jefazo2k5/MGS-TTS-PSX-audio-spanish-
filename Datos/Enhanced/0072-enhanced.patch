@@ -1,0 +1,78 @@
+--- a/lib/gx/command_processor.cpp
++++ b/lib/gx/command_processor.cpp
+@@ -2099,6 +2099,67 @@
+   push_gx_draw(prim, fmt, vtxCount, vertRange, idxRange, numIndices);
+ }
+ 
++// The FIFO owns this sample. Read it only after resolve_pass has drained the FIFO,
++// before submitting any further commands. Fold the viewport depth range into reverse-Z.
++struct EnhancedSample {
++  u32 copy = 0, best = 0;
++  float score = 0.f;
++  std::array<float, 14> data{};
++};
++static EnhancedSample enhancedSample;
++
++static void remember_enhanced_scene(u16 count) noexcept {
++  static const bool enabled = [] {
++    const char* mode = std::getenv("MGS_GRAPHICS");
++    return mode && (mode[0] == '1' || mode[0] == '2');
++  }();
++  const auto& g = g_gxState;
++  if (!enabled || g.zFreeze || g.cullMode == GX_CULL_ALL || g.projType == GX_ORTHOGRAPHIC || !g.depthCompare || !g.depthUpdate ||
++      g.logicalViewport.width < 400.f || g.logicalViewport.height < 194.f ||
++      gfx::is_offscreen() || render_to_texture_viewport()) return;
++  const auto& vp = g.logicalViewport;
++  const float range = vp.zfar - vp.znear;
++  if (!std::isfinite(range) || std::abs(range) < 1.e-6f) return;
++  auto& rec = enhancedSample;
++  if (rec.copy != g.dispCopyCount) {
++    rec = {};
++    rec.copy = g.dispCopyCount;
++  }
++  auto& u = rec.data;
++  if (count > rec.best) {
++    rec.best = count;
++    auto p = g.proj;
++    apply_widescreen_scale(p);
++    const auto& v = g.renderViewport;
++    u[0] = p.m0[0]; u[1] = p.m1[1];
++    u[2] = (1.f - vp.zfar) + range * p.m2[2]; u[3] = range * p.m2[3];
++    u[4] = v.left + v.width * .5f; u[5] = v.top + v.height * .5f;
++    u[6] = v.width * .5f; u[7] = v.height * .5f;
++    u[8] = p.m0[2]; u[9] = p.m1[2];
++  }
++  if (!g.colorChannelConfig[0].lightingEnabled) return;
++  const auto mask = g.colorChannelState[0].lightMask.to_ulong();
++  for (size_t i = 0; i < g.lights.size(); ++i) {
++    if (!(mask & (1ul << i))) continue;
++    const auto& l = g.lights[i];
++    const float energy = .213f * l.color[0] + .715f * l.color[1] + .072f * l.color[2];
++    const float score = energy * float(count);
++    if (score <= rec.score || !(energy > .02f) || !std::isfinite(score)) continue;
++    const auto& p = l.pos;
++    const float d2 = p[0]*p[0] + p[1]*p[1] + p[2]*p[2];
++    if (!(d2 > 1.f && d2 < 1.e30f)) continue;
++    rec.score = score;
++    u[10] = p[0]; u[11] = p[1]; u[12] = p[2]; u[13] = std::min(energy,1.f);
++  }
++}
++
++bool consume_enhanced_scene(float* values) noexcept {
++  const bool ready = enhancedSample.best && enhancedSample.copy == g_gxState.dispCopyCount;
++  if (ready) std::copy(enhancedSample.data.begin(), enhancedSample.data.end(), values);
++  enhancedSample = {};
++  return ready;
++}
++
+ static void draw_prim(GXPrimitive prim, GXVtxFmt fmt, u16 vtxCount, ByteReader& reader) noexcept {
+   ZoneScoped;
+   u32 vtxSize;
+@@ -2187,6 +2248,7 @@
+ 
+   const bool triangles =
+       prim == GX_QUADS || prim == GX_TRIANGLES || prim == GX_TRIANGLESTRIP || prim == GX_TRIANGLEFAN;
++  if (triangles) remember_enhanced_scene(vtxCount);
+   if (g_gxState.zFreeze) {
+     update_zfreeze_plane();
+     if (sDrawCache.zFreezePlaneGen != g_gxState.zFreezePlaneGen) {

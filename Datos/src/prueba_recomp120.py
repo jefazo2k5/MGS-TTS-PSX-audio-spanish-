@@ -66,7 +66,7 @@ def probar(repo):
         exe=r/'test.exe'
         exe.write_bytes(b'MZOFFICIAL')
         rechazar(comprobar_binario,exe)
-        exe.write_bytes(b'MZ'+cpp('cpu'))
+        exe.write_bytes(b'MZ MGS_GRAPHICS MGS_GEOMETRY // MGS Luces 03.1 - secantes de profundidad, tres escalas '+cpp('cpu'))
         comprobar_binario(exe)
     assert port.leer_motor(repo)==origin
     print(f'OK Recomp 1.2.0 · {len(origin)} huellas, {len(edits)} fuentes, guardas y registro')

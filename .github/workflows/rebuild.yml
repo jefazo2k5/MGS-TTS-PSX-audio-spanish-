@@ -1,4 +1,4 @@
-name: Publicar Rebuild PAL 13.6 RC4
+name: Publicar Rebuild PAL 13.6 RC5 con Luces 03.1
 on:
   push:
     branches: [rebuild-pal-60]
@@ -14,87 +14,69 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - name: Validar el instalador y el acceso a RC4 en Windows PowerShell
+      - name: Comprobar el arranque en Windows con un ejecutable de prueba
         shell: powershell
+        run: .\tests\check.ps1
+  integracion:
+    if: github.repository == 'jefazo2k5/MGS-TTS-PSX-audio-spanish-'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verificar el perfil, las teclas y las pruebas PAL
         run: |
-          $ErrorActionPreference='Stop'
-          foreach ($script in @('Inicio.ps1','Datos/setup.ps1')) {
-            $errors=$null
-            $tokens=$null
-            [void][Management.Automation.Language.Parser]::ParseFile((Resolve-Path $script).Path,[ref]$tokens,[ref]$errors)
-            if ($errors.Count) {throw ($errors | Out-String)}
-          }
-          $env:LOCALAPPDATA=Join-Path $env:RUNNER_TEMP 'Pruebas'
-          $pruebaDir=Join-Path $env:LOCALAPPDATA 'MGSRebuild\PAL-13.6-rc4'
-          $path=Join-Path $env:LOCALAPPDATA 'Destino de prueba'
-          New-Item -ItemType Directory -Force -Path $pruebaDir,"$path\Juego" | Out-Null
-          $code=[IO.File]::ReadAllText((Resolve-Path 'Inicio.ps1').Path)
-          . ([scriptblock]::Create($code.Substring(0,$code.IndexOf('$game=Get-Game'))))
-          if (Get-Game) {throw 'Cache vacia'}
-          New-Item -ItemType File -Path "$path\JUGAR_MIXTO.cmd","$path\Juego\mgs_snakes.exe","$path\Juego\mgs_snakes_rc3.exe","$pruebaDir\JUGAR_MIXTO.cmd" | Out-Null
-          foreach ($mixto in @($true,$false)) {
-            @{destino=$path;build=9;mixto=$mixto} | ConvertTo-Json | Set-Content "$pruebaDir\actualizacion.json" -Encoding UTF8
-            $base=if ($mixto) {$pruebaDir} else {$path}
-            if ((Get-Game) -ne "$base\JUGAR_MIXTO.cmd") {throw 'Actualizacion incorrecta'}
-          }
-          [IO.File]::WriteAllText("$pruebaDir\destino.txt",$path)
-          @{edicion=13;build=9;pal_hz=60} | ConvertTo-Json | Set-Content "$path\INSTALACION_OK.json" -Encoding UTF8
-          if ((Get-Game) -ne "$path\JUGAR_MIXTO.cmd") {throw 'Instalacion incorrecta'}
+          set -euo pipefail
+          python3 -B tests/check_luces.py
+          for prueba in discos labios subtitulos stream_psx musica registro; do
+            python3 -B "Datos/src/prueba_${prueba}.py"
+          done
+      - name: Comprobar la integración sobre las fuentes de Recomp 1.2.0 sin discos
+        run: |
+          set -euo pipefail
+          motor="$RUNNER_TEMP/recomp"
+          git clone --quiet --depth 1 --branch v1.2.0 https://github.com/gminustwo/mgs-snakes.git "$motor"
+          test "$(git -C "$motor" rev-parse HEAD)" = 678b5e8f3d6802413824b8d64e9f2c38cbfc98d8
+          python3 -B Datos/src/prueba_recomp120.py "$motor"
+          python3 -B Datos/Enhanced/apply.py "$motor" --check
+          python3 -B Datos/Enhanced/apply.py "$motor"
+          grep -Fq 'MGS Luces 03.1' "$motor/src/runtime/gfx/mgs_enhanced.inc"
   publicar:
-    needs: lanzador
+    needs: [lanzador, integracion]
     permissions:
       contents: write
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:
-      ARCHIVO: MGS_Rebuild_PAL_13_6_RC4.zip
-      FIRMA: 02c8c5437c314ed4356177c6d194a4833f6fc5a013b960e754bd9358b4f5da15
+      ARCHIVO: MGS_Rebuild_PAL_13_6_RC5.zip
+      FIRMA: 131e2ee9be3afd49b20fcca890fd4652169c59aa86a53afbf5313ad3e5377a3a
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - name: Verificar el paquete
+      - name: Generar el instalador y confirmar el perfil y el archivo único
         run: |
           set -euo pipefail
-          for prueba in discos labios subtitulos stream_psx musica; do
-            python3 -B "Datos/src/prueba_${prueba}.py"
-          done
           python3 -B empaquetar.py
-          unzip -t "../$ARCHIVO"
-          test "$(unzip -Z1 "../$ARCHIVO")" = JUGAR.cmd
+          python3 -B tests/check_installer.py "../$ARCHIVO"
           echo "$FIRMA  ../$ARCHIVO" | sha256sum --check
-      - name: Publicar y comprobar la descarga
+      - name: Publicar la RC5 y verificar la descarga
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           cat > "$RUNNER_TEMP/notas.md" <<'NOTAS'
-          Descarga **MGS_Rebuild_PAL_13_6_RC4.zip**, extráelo y abre **JUGAR.cmd** en Windows x64.
+          Descarga **MGS_Rebuild_PAL_13_6_RC5.zip**, extrae el ZIP y abre **JUGAR.cmd**. En la primera instalación elige los dos CD españoles de PlayStation, los dos DVD PAL de GameCube y un destino independiente.
 
-          La RC4 extrae los subtítulos de los dos CD españoles de PlayStation y ajusta cada frase al montaje de las voces. Reconoce hasta 390 subtítulos en 213 diálogos STREAM, incluida la conversación de Liquid antes de la tortura. Se mantienen los 60 Hz, el códec y la sincronización de las cinemáticas de RC3.
+          **Luces 03.1** se activa de forma predeterminada. Se mantiene la geometría original y se suaviza la iluminación entre caras para reducir los triángulos oscuros. El juego arranca en pantalla completa con 4K, filtro anisotrópico 16× y MSAA 4×.
 
-          **Si tienes la RC3**, cierra el juego, abre el nuevo JUGAR.cmd, elige Sí y selecciona los dos CD de PlayStation. Se conservan el motor, el audio y las partidas. Los dos lanzadores comparten los subtítulos.
+          Con el menú cerrado, **F4** vuelve a leer la sección `[Experimental]` de `Juego/MGS_Graficos.ini` y reactiva los efectos. **F3** los apaga o enciende y **F2** permite comparar ambas mitades.
 
-          **Para instalar desde cero**, selecciona también los dos DVD PAL de GameCube y un destino nuevo. El instalador lee las imágenes sin modificarlas.
+          La instalación se crea en una carpeta nueva. El instalador comprueba si puede reutilizar el audio de una copia compatible. Guarda tu partida con Mei Ling y conserva la tarjeta de memoria anterior.
           NOTAS
           printf '\nSHA-256 · %s\n' "$FIRMA" >> "$RUNNER_TEMP/notas.md"
-          gh release create v13.6-rc4 "../$ARCHIVO" --target "$GITHUB_SHA" --prerelease --title "The Twin Snakes · Rebuild PAL 13.6 RC4" --notes-file "$RUNNER_TEMP/notas.md"
-          gh release download v13.6-rc4 --pattern "$ARCHIVO" --dir "$RUNNER_TEMP/descarga"
+          gh release create v13.6-rc5 "../$ARCHIVO" --target "$GITHUB_SHA" --prerelease --title "The Twin Snakes · Rebuild PAL 13.6 RC5 · Luces 03.1" --notes-file "$RUNNER_TEMP/notas.md"
+          gh release download v13.6-rc5 --pattern "$ARCHIVO" --dir "$RUNNER_TEMP/descarga"
           cmp "../$ARCHIVO" "$RUNNER_TEMP/descarga/$ARCHIVO"
           echo "$FIRMA  $RUNNER_TEMP/descarga/$ARCHIVO" | sha256sum --check
-      - name: Pasar RC3 a borrador cuando la portada ya enlace a RC4
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          for i in {1..30}; do
-            gh api "repos/$GITHUB_REPOSITORY/contents/README.md?ref=main" --jq .content | base64 -d > "$RUNNER_TEMP/portada"
-            if grep -Fq "releases/download/v13.6-rc4/$ARCHIVO" "$RUNNER_TEMP/portada" && grep -Fq "$FIRMA" "$RUNNER_TEMP/portada"; then
-              anterior=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/v13.6-rc3" --jq .id)
-              test "$anterior" = 505593191
-              gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/$anterior" -F draft=true --jq '.draft' | grep -qx true
-              exit 0
-            fi
-            sleep 5
-          done
-          echo "La portada sigue pendiente. Se conserva la RC3."

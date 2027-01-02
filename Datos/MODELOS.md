@@ -21,6 +21,6 @@ El código de [lectura y conversión](src/mgs_datos.py), [inferencia](src/uvr_md
 
 Los tramos separados se guardan en la carpeta de trabajo `Recetas/UVR_cache` en coma flotante. La reanudación comprueba el contenido del audio, el modelo, la configuración y las muestras guardadas. Si una entrada está incompleta o difiere de lo esperado, se calcula de nuevo.
 
-La aceleración se intenta con DirectML en Windows x64. Si la ejecución falla, el motor repite la ventana en CPU. Para utilizar exclusivamente la CPU abre CMD en la carpeta del instalador, ejecuta `set MGS_UVR_CPU=1` y después `INSTALAR.cmd`.
+La aceleración se intenta con DirectML en Windows x64. Si la ejecución falla, el motor repite la ventana en CPU. Para utilizar exclusivamente la CPU abre CMD en la carpeta del instalador, ejecuta `set MGS_UVR_CPU=1` y después `JUGAR.cmd`.
 
 Los textos, el audio y las mezclas quedan en tu equipo. Conserva en privado las carpetas de trabajo y de salida.

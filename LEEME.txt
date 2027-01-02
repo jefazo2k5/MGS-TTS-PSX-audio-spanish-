@@ -1,10 +1,9 @@
-Metal Gear Solid · The Twin Snakes
-Rebuild PAL para Windows
+Rebuild PAL 13.6 RC5 en castellano · Luces 03.1
 
-Abre JUGAR.cmd en la carpeta donde extrajiste el ZIP.
-Si tienes la RC3, cierra el juego, elige Sí y selecciona los dos CD españoles de PlayStation.
-Si sigues en RC2, conserva también su carpeta rb-XXXXXXXX para actualizar el motor.
-Para instalar desde cero, elige los dos CD españoles de PlayStation, los dos DVD PAL de GameCube y una carpeta de destino nueva.
-Conserva las imágenes de GameCube en sus rutas. Para volver a jugar abre el mismo JUGAR.cmd.
-Si una instalación anterior falló, pulsa Reanudar instalación… y selecciona su carpeta rb-XXXXXXXX.
-Consulta README.md para conocer los requisitos y las opciones de audio.
+Extrae el ZIP de la versión y abre JUGAR.cmd. La primera vez selecciona los cuatro discos y un destino independiente. En la instalación encontrarás el mismo acceso y el perfil Experimental activo.
+
+Con el menú cerrado, F2 compara la imagen, F3 alterna los efectos y F4 recarga Juego/MGS_Graficos.ini y vuelve a activar la iluminación.
+
+La configuración inicial usa pantalla completa, resolución 4K, filtro anisotrópico 16x y MSAA 4x. Mantén DLSS desactivado.
+
+Las instrucciones completas, requisitos y créditos están en README.md.

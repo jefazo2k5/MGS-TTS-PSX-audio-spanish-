@@ -1,0 +1,364 @@
+diff --git a/lib/gx/command_processor.cpp b/lib/gx/command_processor.cpp
+--- a/lib/gx/command_processor.cpp
++++ b/lib/gx/command_processor.cpp
+@@ -1954,7 +1954,7 @@
+ }
+ 
+ static void push_gx_draw(GXPrimitive prim, GXVtxFmt fmt, u16 vtxCount, gfx::Range vertRange, gfx::Range idxRange,
+-                         u32 numIndices) noexcept {
++                         u32 numIndices, bool refined = false) noexcept {
+   auto& state = g_gxState;
+   auto& cache = sDrawCache;
+ 
+@@ -1965,6 +1965,7 @@
+   }
+ 
+   DrawImmediateData immediates{.vtxStart = vertRange.offset, .currentPnMtx = state.currentPnMtx};
++  if (refined) immediates._pad = 1u; // vertex shader decodes the top two bits of local indices
+   for (int i = GX_VA_POS; i <= GX_VA_TEX7; ++i) {
+     if (state.vtxDesc[i] != GX_INDEX8 && state.vtxDesc[i] != GX_INDEX16) {
+       continue;
+@@ -2083,12 +2084,92 @@
+   });
+ }
+ 
+-static void handle_draw_unmerged(GXPrimitive prim, GXVtxFmt fmt, u16 vtxCount, gfx::Range vertRange) noexcept {
++// Rebuild GEO 03. The original FIFO vertices, matrix indices and attribute arrays stay intact.
++// Each eligible primitive is its own draw. In that draw only, tags 1 and 2 mean (i, i+tag),
++// tag 3 means the long fan spoke (0, i). Excluding 16384 vertices keeps 0xffff unused.
++struct GeometryFrame {
++  u32 draws = 0, triangles = 0;
++};
++static GeometryFrame sGeometryFrame;
++static constexpr u32 GeoBytesPerTriangle = 12 * sizeof(u16);
++static constexpr u32 GeoTriangleLimit = (1024 * 1024) / GeoBytesPerTriangle;
++static std::atomic<bool> sGeometryActive{true};
++
++void set_rebuild_geometry(bool active) noexcept {
++  sGeometryActive.store(active, std::memory_order_relaxed);
++}
++
++static u16 geometry_edge(u16 a, u16 b) noexcept {
++  if (b < a) std::swap(a, b);
++  if (b - a == 1) return u16(0x4000u | a);
++  if (b - a == 2) return u16(0x8000u | a);
++  return u16(0xc000u | b);
++}
++
++static void geometry_indices(ByteBuffer& out, GXPrimitive prim, u32 count) noexcept {
++  out.reserve_extra(size_t(count) * GeoBytesPerTriangle);
++  for (u32 t = 0; t < count; ++t) {
++    const u16 base = u16(prim == GX_TRIANGLES ? t * 3 : t);
++    u16 a = prim == GX_TRIANGLEFAN ? 0 : base;
++    u16 b = base + 1;
++    const u16 c = base + 2;
++    if (prim == GX_TRIANGLESTRIP && (t & 1u)) std::swap(a, b);
++    const u16 ab = geometry_edge(a, b), bc = geometry_edge(b, c), ca = geometry_edge(c, a);
++    out.append(std::array{a, ab, ca, ab, b, bc, ca, bc, c, ab, bc, ca});
++  }
++}
++
++static u32 geometry_triangles(GXPrimitive prim, GXVtxFmt fmt, u16 vertices) noexcept {
++  static const bool enabled = [] {
++    const auto* env = std::getenv("MGS_GEOMETRY");
++    return env && std::strcmp(env, "1") == 0;
++  }();
++  if (!enabled || !sGeometryActive.load(std::memory_order_relaxed) || vertices < 3 || vertices > 0x3fffu ||
++      (prim != GX_TRIANGLES && prim != GX_TRIANGLESTRIP && prim != GX_TRIANGLEFAN)) return 0;
++  const auto& g = g_gxState;
++  const auto& vp = g.logicalViewport;
++  const bool opaque = g.blendMode == GX_BM_NONE ||
++                      (g.blendMode == GX_BM_BLEND && g.blendFacSrc == GX_BL_ONE && g.blendFacDst == GX_BL_ZERO);
++  if (!opaque || g.projType != GX_PERSPECTIVE || g.zFreeze || !g.colorUpdate || !g.depthCompare || !g.depthUpdate ||
++      g.depthFunc == GX_ALWAYS || g.depthFunc == GX_NEVER || g.cullMode == GX_CULL_ALL ||
++      g.screenSpace2D || g.screenSpaceKept || g.fillScreen || temporal::g_on || gfx::is_offscreen() ||
++      !(vp.width >= 400.f && vp.height >= 194.f) || !std::isfinite(vp.width) || !std::isfinite(vp.height) ||
++      !std::isfinite(vp.left) || !std::isfinite(vp.top) || !std::isfinite(vp.zfar - vp.znear) ||
++      std::abs(vp.zfar - vp.znear) < 1.e-6f || render_to_texture_viewport() || is_screen_sprite(prim, vertices) ||
++      g.vtxFmts[fmt].attrs[GX_VA_POS].cnt != GX_POS_XYZ) return 0;
++  for (const auto attr : {GX_VA_POS, GX_VA_NRM}) {
++    if (g.vtxDesc[attr] == GX_DIRECT) continue;
++    if (g.vtxDesc[attr] != GX_INDEX8 && g.vtxDesc[attr] != GX_INDEX16) return 0;
++    const auto& array = g.arrays[attr];
++    if (!array.data || !array.size || !array.stride) return 0;
++  }
++  const u32 count = prim == GX_TRIANGLES ? vertices / 3u : vertices - 2u;
++  // Keep half the frame's index budget free for subsequent ordinary draws. Include alignment.
++  if (count > GeoTriangleLimit - sGeometryFrame.triangles ||
++      !gfx::frame_has_room(0, size_t(count) * GeoBytesPerTriangle + gfx::IndexBufferSize / 2 + 3, 0, 0)) return 0;
++  return count;
++}
++
++static void handle_draw_unmerged(GXPrimitive prim, GXVtxFmt fmt, u16 vtxCount, gfx::Range vertRange,
++                                 u32 refinedTriangles) noexcept {
+   ZoneScoped;
+   u32 numIndices = 0;
+   gfx::Range idxRange;
+ 
+-  if (prim != GX_TRIANGLES) {
++  if (refinedTriangles) {
++    static ByteBuffer refined;
++    geometry_indices(refined, prim, refinedTriangles);
++    idxRange = gfx::push_indices(refined.data(), refined.size(), 4);
++    refined.clear();
++    numIndices = refinedTriangles * 12u;
++    ++sGeometryFrame.draws;
++    sGeometryFrame.triangles += refinedTriangles;
++    static bool first = true;
++    if (first) {
++      first = false;
++      Log.info("Rebuild GEO 03 active: 1 draw, {} -> {} triangles", refinedTriangles, refinedTriangles * 4u);
++    }
++  } else if (prim != GX_TRIANGLES) {
+     ZoneScopedN("build idx buffer");
+     static ByteBuffer idxBuf;
+     numIndices = prepare_idx_buffer(idxBuf, prim, 0, vtxCount);
+@@ -2096,7 +2177,7 @@
+     idxBuf.clear();
+   }
+ 
+-  push_gx_draw(prim, fmt, vtxCount, vertRange, idxRange, numIndices);
++  push_gx_draw(prim, fmt, vtxCount, vertRange, idxRange, numIndices, refinedTriangles != 0);
+ }
+ 
+ // The FIFO owns this sample. Read it only after resolve_pass has drained the FIFO,
+@@ -2267,7 +2348,9 @@
+   const bool cleanState = g_gxState.dirty == 0 && fmt == sDrawCache.lastDrawFmt && sDrawCache.lineMode == 0 &&
+                           prim != GX_LINES && prim != GX_LINESTRIP && prim != GX_POINTS;
+   auto* lastDraw = cleanState ? gfx::get_last_draw_command<DrawData>() : nullptr;
+-  const bool canMerge = lastDraw != nullptr && lastDraw->instanceCount == 1;
++  const u32 refinedTriangles = geometry_triangles(prim, fmt, vtxCount);
++  const bool canMerge = !refinedTriangles && lastDraw != nullptr && lastDraw->instanceCount == 1 &&
++                        lastDraw->immediateData._pad == 0;
+ 
+   // The frame's buffers are fixed-size: a draw that would overflow one is dropped (and counted)
+   // rather than ending the program. Index bound: lines expand to 12 bytes a vertex at most, and
+@@ -2335,7 +2418,7 @@
+     return;
+   }
+ 
+-  handle_draw_unmerged(prim, fmt, vtxCount, vertRange);
++  handle_draw_unmerged(prim, fmt, vtxCount, vertRange, refinedTriangles);
+   if (temporal::g_on && temporal::scene_draw() && !(g_gxState.cullMode == GX_CULL_ALL && triangles)) {
+     note_scene_draw(fmt, verts, vtxCount, vtxSize, prim, false);
+   }
+@@ -2618,6 +2701,14 @@
+ }
+ 
+ void clear_draw_cache() noexcept {
++  if (sGeometryFrame.draws) {
++    static u32 activeFrames = 0;
++    if (++activeFrames == 1 || activeFrames % 1800 == 0) {
++      Log.info("Rebuild GEO 03 frame: {} draws, {} -> {} triangles", sGeometryFrame.draws,
++               sGeometryFrame.triangles, sGeometryFrame.triangles * 4u);
++    }
++    sGeometryFrame = {};
++  }
+   sDrawCache.bindGeneration = 0;
+   sDrawCache.uniformRange = {};
+   sDrawCache.fogRange = {};
+diff --git a/lib/gx/shader.cpp b/lib/gx/shader.cpp
+--- a/lib/gx/shader.cpp
++++ b/lib/gx/shader.cpp
+@@ -7,6 +7,7 @@
+ #include "gx_fmt.hpp"
+ #include "shader_info.hpp"
+ #include "wgsl_helpers.hpp"
++#include "rebuild_geometry.hpp"
+ 
+ #include <dolphin/gx/GXEnum.h>
+ 
+@@ -934,6 +935,10 @@
+   std::string uniBufAttrs;
+   std::string texBindings;
+   std::string vtxOutAttrs;
++  const bool geoEligible = config.lineMode == 0 && !config.zFreeze &&
++                           config.attrs[GX_VA_NRM].attrType != GX_NONE &&
++                           config.attrs[GX_VA_POS].attrType != GX_NONE;
++  std::string geoVaryings;
+   std::string vtxInAttrs;
+   std::string vtxXfrAttrsPre;
+   std::string vtxXfrAttrs;
+@@ -1063,6 +1068,7 @@
+   // The fragment shader reads this varying for every normal target, including lit draws.
+   if (useNormalTarget || EnableNormalVisualization) {
+     vtxOutAttrs += fmt::format("\n    @location({}) mv_nrm: vec3f,", vtxOutIdx++);
++    rebuild_geo::varying(geoVaryings, "mv_nrm");
+     vtxXfrAttrsPre += "\n    out.mv_nrm = mv_nrm;";
+   }
+ 
+@@ -1193,6 +1199,7 @@
+     }
+ 
+     vtxOutAttrs += fmt::format("\n    @location({}) cc{}: vec4f,", vtxOutIdx++, i);
++    rebuild_geo::varying(geoVaryings, fmt::format("cc{}", i));
+     vtxXfrAttrs += lighting_func(config, cc, i, false);
+     vtxXfrAttrs += lighting_func(config, cca, i, true);
+     fragmentFnPre += fmt::format("\n    var rast{0} = in.cc{0};", i);
+@@ -1209,8 +1216,10 @@
+     const auto& tcg = config.tcgs[i];
+     if (tcg.type == GX_TG_MTX3x4) {
+       vtxOutAttrs += fmt::format("\n    @location({}) tex{}_uvw: vec3f,", vtxOutIdx++, i);
++      rebuild_geo::varying(geoVaryings, fmt::format("tex{}_uvw", i));
+     } else {
+       vtxOutAttrs += fmt::format("\n    @location({}) tex{}_uv: vec2f,", vtxOutIdx++, i);
++      rebuild_geo::varying(geoVaryings, fmt::format("tex{}_uv", i));
+     }
+     if (is_emboss_texgen(tcg.type)) {
+       // Emboss bump: offset the source texcoord by the light projected onto tangent/binormal
+@@ -1721,21 +1730,17 @@
+     @builtin(position) pos: vec4f,{2}
+ }};
+ 
+-@vertex
+-fn vs_main(
+-    @builtin(vertex_index) vidx: u32{3}
+-) -> VertexOutput {{
+-    var out: VertexOutput;{7}{4}
+-    return out;
+-}}
++{3}{7}{4}{13}
+ 
+ {9}
+ @fragment
+ fn fs_main(in: VertexOutput) -> {10} {{{6}{5}{11}
+ }}
+ )""",
+-                  uniBufAttrs, texBindings, vtxOutAttrs, vtxInAttrs, vtxXfrAttrs, fragmentFn, fragmentFnPre,
+-                  vtxXfrAttrsPre, uniformPre, fragmentOutput, fragmentOutputType, fragmentReturn, WgslHelpers);
++                  uniBufAttrs, texBindings, vtxOutAttrs, rebuild_geo::vertex_start(geoEligible, vtxInAttrs),
++                  vtxXfrAttrs, fragmentFn, fragmentFnPre,
++                  vtxXfrAttrsPre, uniformPre, fragmentOutput, fragmentOutputType, fragmentReturn, WgslHelpers,
++                  rebuild_geo::vertex_end(geoEligible, geoVaryings));
+   if (dstAlphaMode == DstAlphaMode::DualSource) {
+     shaderSource.insert(0, "enable dual_source_blending;\n");
+   }
+diff --git a/lib/gx/uber.cpp b/lib/gx/uber.cpp
+--- a/lib/gx/uber.cpp
++++ b/lib/gx/uber.cpp
+@@ -3,6 +3,7 @@
+ #include "../gfx/hash.hpp"
+ #include "../webgpu/gpu.hpp"
+ #include "wgsl_helpers.hpp"
++#include "rebuild_geometry.hpp"
+ 
+ #include <string>
+ #include <string_view>
+@@ -341,11 +342,7 @@
+     return mat * clamp(lighting, vec4f(0.0), vec4f(1.0));
+ }
+ 
+-@vertex
+-fn vs_main(
+-    @builtin(vertex_index) vidx: u32%VTX_IN%
+-) -> VertexOutput {
+-    var out: VertexOutput;%VTX_PRE%
++%GEO_BEGIN%%VTX_PRE%
+     if (out.pos.z >= 0.0 && out.pos.z <= out.pos.w) {
+         out.pos.z = clamp(out.pos.w * ubuf.depth_range.x + out.pos.z * ubuf.depth_range.y, 0.0, out.pos.w);
+     }
+@@ -441,8 +438,7 @@
+     out.tex5 = tco[5];
+     out.tex6 = tco[6];
+     out.tex7 = tco[7];
+-    return out;
+-}
++%GEO_END%
+ 
+ var<private> regs: array<vec4f, 4>;
+ 
+@@ -922,7 +918,13 @@
+         "\n            p.x += ubuf.line.z;"
+         "\n        }";
+   }
+-  replace_all(body, "%VTX_IN%", vtxIn);
++  const bool geoEligible = lineMode == 0 && !zFreeze;
++  std::string geoVaryings;
++  for (int i=0; i<2; ++i) rebuild_geo::varying(geoVaryings, "cc" + std::to_string(i));
++  for (int i=0; i<8; ++i) rebuild_geo::varying(geoVaryings, "tex" + std::to_string(i));
++  if (normalAttachment != UINT32_MAX) rebuild_geo::varying(geoVaryings, "mv_nrm");
++  replace_all(body, "%GEO_BEGIN%", rebuild_geo::vertex_start(geoEligible, vtxIn));
++  replace_all(body, "%GEO_END%", rebuild_geo::vertex_end(geoEligible, geoVaryings));
+   replace_all(body, "%VTX_PRE%", vtxPre);
+   replace_all(body, "%TC_OFFSET%", tcOffset);
+ 
+diff --git a/lib/gx/rebuild_geometry.hpp b/lib/gx/rebuild_geometry.hpp
+new file mode 100644
+--- /dev/null
++++ b/lib/gx/rebuild_geometry.hpp
+@@ -0,0 +1,75 @@
++#pragma once
++#include <string>
++#include <string_view>
++
++namespace aurora::gx::rebuild_geo {
++// Both GX pipelines must decode the same virtual edge indices. The draw-data flag
++// occupies an unused word in Immediate. Unflagged draws keep the full index range.
++inline std::string vertex_start(bool refined, const std::string& extra) {
++  if (!refined) return "\n@vertex\nfn vs_main(\n    @builtin(vertex_index) vidx: u32" + extra +
++                      "\n) -> VertexOutput {\n    var out: VertexOutput;";
++  return R"geo(
++struct GeoCorner {
++    io: VertexOutput,
++    p: vec3f,
++    n: vec3f,
++}
++fn geo_corner(vidx: u32) -> GeoCorner {
++    var out: VertexOutput;)geo";
++}
++
++inline void varying(std::string& result, const std::string& name) {
++  result += "    out." + name + " = 0.5 * (a.io." + name + " + b.io." + name + ");\n";
++}
++
++inline std::string vertex_end(bool refined, const std::string& varyings) {
++  if (!refined) return "\n    return out;\n}\n";
++  return std::string(R"geo(
++    return GeoCorner(out, mv_pos, mv_nrm);
++}
++
++// Tangent-plane cubic edge midpoint, after each endpoint's own transform.
++// Only bend the component perpendicular to the chord. Smoothly attenuate
++// very long edges, hard corners and nearly one-sided normal changes.
++fn geo_midpoint(a: GeoCorner, b: GeoCorner) -> vec4f {
++    let straight = (a.io.pos + b.io.pos) * 0.5;
++    let chord = b.p - a.p;
++    let len2 = dot(chord,chord);
++    let aligned = dot(a.n,b.n);
++    if (!(len2 > 0.04 && len2 < 360000.0 && aligned > 0.50 &&
++          aligned < 0.999999 && a.io.pos.w > 0.0 && b.io.pos.w > 0.0 &&
++          dot(a.n,a.n) > 0.98 && dot(b.n,b.n) > 0.98)) { return straight; }
++    let span = sqrt(len2);
++    let dir = chord/span;
++    let da = dot(a.n, dir);
++    let db = dot(b.n, dir);
++    if (da*db >= 0.0) { return straight; }
++    let sym = min(abs(da),abs(db)) / max(max(abs(da),abs(db)),0.00001);
++    let strength = smoothstep(0.50,0.82,aligned) * smoothstep(0.05,0.40,sym)
++                 * (1.0-smoothstep(300.0,600.0,span));
++    let offset = (b.n*db - a.n*da)*(0.125*span);
++    let bend = offset - dir*dot(offset,dir);
++    let cap = min(8.0,span*0.06);
++    let scale = min(1.0,cap * inverseSqrt(max(1.e-12,dot(bend,bend))));
++    let point = (a.p+b.p)*0.5 + bend*(scale*strength);
++    var clip = vec4f(point,1.0) * ubuf.proj;
++    if (clip.z >= 0.0 && clip.z <= clip.w) {
++        clip.z = clamp(clip.w*ubuf.depth_range.x + clip.z*ubuf.depth_range.y,0.0,clip.w);
++    }
++    return clip;
++}
++
++@vertex
++fn vs_main(@builtin(vertex_index) virtual_id: u32) -> VertexOutput {
++    let kind = virtual_id >> 14u;
++    if (imm._pad != 1u || kind == 0u) { return geo_corner(virtual_id).io; }
++    let base = virtual_id & 16383u;
++    let first = select(base,0u,kind == 3u);
++    let other = select(base+kind,base,kind == 3u);
++    let a = geo_corner(first);
++    let b = geo_corner(other);
++    var out: VertexOutput;
++    out.pos = geo_midpoint(a,b);
++)geo") + varyings + "    return out;\n}\n";
++}
++} // namespace aurora::gx::rebuild_geo

@@ -10,7 +10,7 @@ Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 [Windows.Forms.Application]::EnableVisualStyles()
 
-$editionDir = 'MGS_Rebuild_PAL'
+$editionDir = 'MGS_Rebuild_PAL_RC5'
 $discTitles = @('PSX · CD 1','PSX · CD 2','GameCube · DVD 1','GameCube · DVD 2','Destino')
 $psFilter = 'PlayStation en castellano|*.cue;*.bin;*.iso'
 $gcFilter = 'GameCube GGSPA4 PAL rev. 0|*.iso;*.gcm'
@@ -31,6 +31,54 @@ function Select-DirectoryPath([Windows.Forms.IWin32Window]$Owner, [string]$Title
         if ($dialog.ShowDialog($Owner) -eq [Windows.Forms.DialogResult]::OK) { return $dialog.SelectedPath }
     } finally { $dialog.Dispose() }
 }
+function Get-GfxAudioFolder([string]$Id,[string]$Name,[string]$Mode,[string]$Inventory) {
+    # La caché anterior solo se consulta para reutilizar audio. Nunca se inicia ni se modifica.
+    try {
+        $folder = if ($Id -eq 'rc4') { 'PAL-13.6-rc4' } else { "PAL-13.6-rc4-GFX-$Id" }
+        $pin = Join-Path $env:LOCALAPPDATA "MGSRebuild/$folder/destino.txt"
+        if (![IO.File]::Exists($pin)) { return }
+        $old = [IO.File]::ReadAllText($pin).Trim()
+        if (!$old -or ![IO.Path]::IsPathRooted($old) -or $old.StartsWith('\\') -or $old.StartsWith('//')) { return }
+        $old = [IO.Path]::GetFullPath($old)
+        if ([IO.Path]::GetFileName($old) -ne $Name) { return }
+        foreach ($part in @($old,(Join-Path $old 'Juego'),(Join-Path $old 'Juego/user'),(Join-Path $old 'DEMOS'))) {
+            if (![IO.Directory]::Exists($part) -or ([IO.File]::GetAttributes($part) -band [IO.FileAttributes]::ReparsePoint)) { return }
+        }
+        $m = [IO.File]::ReadAllText((Join-Path $old 'INSTALACION_OK.json')) | ConvertFrom-Json
+        if ($m.edicion -ne 13 -or $m.build -ne 9 -or
+            $m.pal_hz -ne 60 -or $m.recomp -ne 'v1.2.0' -or $m.wav_base -ne 952 -or
+            $m.commit -ne '678b5e8f3d6802413824b8d64e9f2c38cbfc98d8') { return }
+        if ($Id -eq 'rc4') {
+            if ($m.graficos) {return}
+        } else {
+            if ($m.graficos -ne $Id) {return}
+            $shaLauncher = if ($Id -eq '0d5644786ca1') {
+                'c523970d727c9755651eaba3780d14bae95108f2a0eb7fdd5814f5cf31026fe6'
+            } else {
+                'f221c6921f7332a12ad2467ecdc0b02c4841f2f3b1610f76bb12b709ba4f6c82'
+            }
+            if ((Get-FileHash -LiteralPath (Join-Path $old 'JUGAR_EXPERIMENTAL.cmd') -Algorithm SHA256).Hash -ne $shaLauncher) {return}
+        }
+        if ((Get-FileHash -LiteralPath (Join-Path $old 'JUGAR_MIXTO.cmd') -Algorithm SHA256).Hash -ne
+            '6f12a91238ad46b8b75a78b74e018622650a27bc5be750ca2167ec486ffc375f') { return }
+        $manifest = [IO.File]::ReadAllText((Join-Path $old 'DEMO_AUTOMATICAS.json')) | ConvertFrom-Json
+        if ($manifest.completo -ne $true -or @($manifest.escenas).Count -ne 179) { return }
+        if ($manifest.modo -cne $Mode -or $manifest.inventario -ne $Inventory -or
+            $manifest.motor -cne 'UVR-13.3-HQ5-Colas1') { return }
+        return $old
+    } catch { return }
+}
+function Find-GfxAudio([string]$Mode,[string]$LocalRecipes) {
+    if (!$env:LOCALAPPDATA -or $env:MGS_GFX_CLEAN -eq '1') { return }
+    $inventory=(Get-FileHash -LiteralPath (Join-Path $LocalRecipes 'inventario.json') -Algorithm SHA256).Hash
+    $candidate=Get-GfxAudioFolder '0d5644786ca1' 'MGS_Rebuild_PAL_Graficos_03' $Mode $inventory
+    if ($candidate) {return $candidate}
+    $candidate=Get-GfxAudioFolder 'rc4' 'MGS_Rebuild_PAL' $Mode $inventory
+    if ($candidate) {return $candidate}
+    $candidate=Get-GfxAudioFolder '9fd2c626023b' 'MGS_Rebuild_PAL_Graficos_02' $Mode $inventory
+    if ($candidate) {return $candidate}
+    return (Get-GfxAudioFolder '18fcda858151' 'MGS_Rebuild_PAL_Graficos' $Mode $inventory)
+}
 function Resolve-SetupPaths([string[]]$Values) {
     if ($Values.Count -ne 5) { throw 'Indica las cuatro imágenes y la carpeta de destino.' }
     $paths = @()
@@ -47,6 +95,19 @@ function Resolve-SetupPaths([string[]]$Values) {
         $paths += $file
     }
     if ($paths[4].Contains(';')) { throw 'Elige un destino sin punto y coma. Python lo necesita para crear el entorno de audio.' }
+    # No se escribe dentro de otra instalacion, tampoco durante la preparacion.
+    $candidate=[IO.DirectoryInfo]::new($paths[4])
+    while ($null -ne $candidate) {
+        if ($candidate.Exists -and ($candidate.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+            throw 'Elige una carpeta local sin enlaces de directorio.'
+        }
+        foreach ($marker in @('INSTALACION_OK.json','mgs_snakes.exe','PLAY_EN.cmd')) {
+            if ([IO.File]::Exists([IO.Path]::Combine($candidate.FullName,$marker))) {
+                throw 'Elige una carpeta fuera de cualquier instalación de Rebuild.'
+            }
+        }
+        $candidate=$candidate.Parent
+    }
     $final = [IO.Path]::Combine($paths[4], $editionDir)
     if ([IO.Directory]::Exists($final) -or [IO.File]::Exists($final)) { throw "Ya existe $editionDir. Elige otra carpeta de destino." }
     $rootPrefix = [IO.Path]::GetFullPath($PSScriptRoot).TrimEnd([IO.Path]::DirectorySeparatorChar) + [IO.Path]::DirectorySeparatorChar
@@ -56,7 +117,7 @@ function Resolve-SetupPaths([string[]]$Values) {
 function Show-SetupWindow([string[]]$Initial) {
     $form = New-Object Windows.Forms.Form
     $form.SuspendLayout()
-    $form.Text = 'Metal Gear Solid · Rebuild PAL'
+    $form.Text = 'Rebuild PAL · 13.6 RC5 · Luces 03.1'
     $form.Font = New-Object Drawing.Font('Segoe UI',10)
     $form.StartPosition = 'CenterScreen'
     $form.AutoScaleMode = 'Dpi'
@@ -76,7 +137,7 @@ function Show-SetupWindow([string[]]$Initial) {
         $form.Controls.Add($label)
         return $label
     }
-    $head = Add-FormLabel 'The Twin Snakes  ·  Rebuild PAL' 24 16 745 40
+    $head = Add-FormLabel 'Rebuild PAL  ·  13.6 RC5 · Luces 03.1' 24 16 480 40
     $head.Width=515
     $head.ForeColor = $accent
     $again=New-Object Windows.Forms.Button
@@ -278,51 +339,6 @@ function Find-RebuildCache([string]$Path) {
     }
     return $previous
 }
-function Try-Upgrade {
-    $installed=$null
-    foreach ($entry in @('PAL-13.6-rc3\destino.txt','PAL-13.6-rc3\rc2.txt','PAL-13.6-rc2\destino.txt')) {
-        $old=Join-Path $env:LOCALAPPDATA ("MGSRebuild\"+$entry)
-        if (![IO.File]::Exists($old)) {continue}
-        $path=[IO.File]::ReadAllText($old).Trim()
-        if ($path -and [IO.File]::Exists((Join-Path $path 'INSTALACION_OK.json'))) {
-            $installed=$path
-            break
-        }
-    }
-    if (!$installed) {return}
-    $title='Rebuild PAL 13.6 RC4'
-    $msg="Se ha encontrado Rebuild PAL en $installed. Cierra el juego antes de continuar.`r`n`r`n¿Instalar los subtítulos de STREAM desde tus dos CD españoles de PlayStation? Se conservan las voces, las cinemáticas y las partidas. Los subtítulos se comparten con el lanzador anterior."
-    if ($entry -like 'PAL-13.6-rc2*') {
-        $msg+="`r`n`r`nLa RC2 necesita también la carpeta rb-XXXXXXXX para actualizar el motor."
-    }
-    $msg+="`r`n`r`nElige No para instalar desde cero en otra carpeta."
-    $answer=[Windows.Forms.MessageBox]::Show($msg,$title,'YesNoCancel','Question')
-    if ($answer -eq 'Cancel') {exit 0}
-    if ($answer -ne 'Yes') {return}
-    try {
-        $py=Find-Python
-        if (!$py) {throw 'No se encontró el Python de la instalación anterior.'}
-        $first=Select-ImagePath $null 0
-        if (!$first) {exit 0}
-        $second=Select-ImagePath $null 1
-        if (!$second) {exit 0}
-        if (Get-Process -Name 'mgs_snakes','mgs_snakes_rc3' -ErrorAction SilentlyContinue) {
-            throw 'Cierra el juego para actualizarlo.'
-        }
-        & $py -B -u "$PSScriptRoot\src\actualizar_stream.py" $installed $env:RB_LAUNCH_CACHE $first $second
-        Assert-Exit 'Actualización de subtítulos'
-        $script:upgraded=$true
-    } catch {
-        Write-Warning $_.Exception.Message
-        $msg="No se ha podido completar la actualización. Revisa los CD y la instalación anterior.`r`n¿Abrir el instalador completo para instalar en otra carpeta?"
-        if ([Windows.Forms.MessageBox]::Show($msg,$title,'YesNo','Warning') -ne 'Yes') {exit 0}
-    }
-}
-$script:upgraded=$false
-if ($env:RB_LAUNCH_CACHE -and !$PSBoundParameters.Count) {
-    Try-Upgrade
-    if ($script:upgraded) {return}
-}
 $env:RB_PREVIOUS=$null
 $explicit = $PSBoundParameters.ContainsKey('CD1') -or $PSBoundParameters.ContainsKey('CD2') -or
             $PSBoundParameters.ContainsKey('DVD1') -or $PSBoundParameters.ContainsKey('DVD2') -or
@@ -487,6 +503,8 @@ try {
     if ($commit -ne '678b5e8f3d6802413824b8d64e9f2c38cbfc98d8') {throw 'Commit inesperado en el tag. Compilacion cancelada.'}
     & $python -B "$src\port_s25.py" --repo $repo --check-engine
     Assert-Exit 'Compatibilidad de Recomp 1.2.0'
+    & $python -B -u "$PSScriptRoot\Enhanced\apply.py" $repo --check
+    Assert-Exit 'Compatibilidad de los gráficos'
     & git.exe -C $repo -c core.longpaths=true submodule update --init --recursive --jobs 4
     Assert-Exit 'Submodulos'
     $vc=Join-Path $vs 'VC\Auxiliary\Build\vcvars64.bat'
@@ -504,6 +522,14 @@ try {
         Write-Host '[3/5] Generando las DEMO de ambos DVD y los recursos de PSX'
         & $demoPython -B -u "$src\recetas_locales.py" $cd1 $cd2 $dvd1 $dvd2 "$PSScriptRoot\Recetas" $recetas
         Assert-Exit 'Lectura de los guiones y preparación del audio de UVR'
+        $savedPrevious = $env:RB_PREVIOUS
+        if (!$savedPrevious) {
+            $audioCache = Find-GfxAudio $demoMode $recetas
+            if ($audioCache) {
+                Write-Host "Se verificará el audio automático de $audioCache y se copiará solo el compatible."
+                $env:RB_PREVIOUS = $audioCache
+            }
+        }
         & $demoPython -B -u "$src\integrar_demos.py" $cd1 $cd2 $dvd1 $dvd2 $demos $local $recetas
         Assert-Exit 'Generación automática de DEMO'
         $manifest=Join-Path $local 'DEMO_AUTOMATICAS.json'
@@ -518,6 +544,7 @@ try {
         End-Phase 'Montaje de las cinemáticas'
         & $python -B -u "$src\material.py" build $cd1 $cd2 $dvd1 $dvd2 $demos $local $work
         Assert-Exit 'Datos locales'
+        $env:RB_PREVIOUS = $savedPrevious
         Write-Host 'Leyendo los guiones PSX y compilando las condiciones en los dos STAGE PAL'
         & $python -B -u "$work\conversion\construir.py" $cd1 $cd2 $dvd1 $dvd2 $local
         Assert-Exit 'Historia, voces, sincronizacion y video'
@@ -525,6 +552,9 @@ try {
         Assert-Exit 'Integracion'
         & $python -B "$src\pal60.py" $repo
         Assert-Exit 'Temporizacion PAL y pantalla de fin de partida'
+        Write-Host 'Integrando Luces 03.1 con la geometría original'
+        & $python -B -u "$PSScriptRoot\Enhanced\apply.py" $repo
+        Assert-Exit 'Integración gráfica'
         $tool=Join-Path $repo 'tools\build.ps1'
         $bs=[IO.File]::ReadAllText($tool).Replace('(Resolve-Path $Disc).Path','(Resolve-Path -LiteralPath $Disc).Path')
         [IO.File]::WriteAllText($tool,$bs,[Text.UTF8Encoding]::new($false))
@@ -554,19 +584,19 @@ try {
         Copy-Item -LiteralPath "$build\mgs_snakes.exe" -Destination $game
         Get-ChildItem -LiteralPath $build -File -Filter '*.dll' | Copy-Item -Destination $game
         Copy-Item -LiteralPath "$PSScriptRoot\JUGAR.cmd" -Destination $local
-        Copy-Item -LiteralPath "$PSScriptRoot\JUGAR_MIXTO.cmd" -Destination $local
-        Copy-Item -LiteralPath "$PSScriptRoot\OPCIONES_MANDO.cmd" -Destination $local
         New-Item -ItemType Directory -Path "$local\Mando12" | Out-Null
         Set-Content -LiteralPath "$local\Mando12\integrado.txt" -Value '12' -Encoding ASCII
         Copy-Item -LiteralPath "$PSScriptRoot\MANDO_MIXTO.md" -Destination "$local\Mando12"
-        Copy-Item -LiteralPath "$PSScriptRoot\MANDO_PAL.cmd" -Destination $local
-        Copy-Item -LiteralPath "$PSScriptRoot\JUGAR_CON_REGISTRO.cmd" -Destination $local
-        Copy-Item -LiteralPath "$PSScriptRoot\JUGAR_MIXTO_CON_REGISTRO.cmd" -Destination $local
-        Copy-Item -LiteralPath "$PSScriptRoot\ACTUALIZAR_DEMOS.cmd" -Destination $local
-        Copy-Item -LiteralPath "$PSScriptRoot\COMPROBAR_CAMARA.cmd" -Destination $local
         Copy-Item -LiteralPath $src -Destination "$local\herramientas" -Recurse
+        foreach ($util in @('ACTUALIZAR_DEMOS.cmd','COMPROBAR_CAMARA.cmd','OPCIONES_MANDO.cmd')) {
+            Copy-Item -LiteralPath (Join-Path $PSScriptRoot $util) -Destination "$local\herramientas"
+        }
+        Copy-Item -LiteralPath "$PSScriptRoot\Enhanced\MGS_Graficos.ini" -Destination $game
+        Copy-Item -LiteralPath "$PSScriptRoot\Enhanced\MGS_Materiales.ini" -Destination $game
         & $python -B "$src\finish.py" $local $build
         Assert-Exit 'Auditoria final'
+        & $python -B "$PSScriptRoot\Enhanced\preset.py" $local
+        Assert-Exit 'Ajustes gráficos'
         if ($script:musicFiles) {
             $images=@($script:musicFiles)
             & $python -B "$src\musica.py" $local $dvd1 $dvd2 @images
@@ -579,7 +609,7 @@ try {
     if ($env:RB_LAUNCH_CACHE -and !$explicit) {
         [IO.File]::WriteAllText((Join-Path $env:RB_LAUNCH_CACHE 'destino.txt'),$dest,[Text.Encoding]::UTF8)
     } else {
-        Write-Host "Abre $dest\JUGAR_MIXTO.cmd para jugar."
+        Write-Host "Abre $dest\JUGAR.cmd para jugar."
     }
     Write-Host "Tras probarla puedes borrar la carpeta temporal privada $work"
 } finally {Stop-Transcript | Out-Null}
